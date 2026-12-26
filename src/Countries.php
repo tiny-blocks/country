@@ -6,12 +6,14 @@ namespace TinyBlocks\Country;
 
 use JsonSerializable;
 use TinyBlocks\Collection\Collection;
+use TinyBlocks\Mapper\ElementType;
 
 /**
  * Collection of every ISO 3166-1 country, resolved on demand.
  *
  * @extends Collection<Country>
  */
+#[ElementType(type: Country::class)]
 final class Countries extends Collection implements JsonSerializable
 {
     /**

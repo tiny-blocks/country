@@ -11,6 +11,7 @@ use TinyBlocks\Country\Countries;
 use TinyBlocks\Country\Country;
 use TinyBlocks\Country\CountryTimezones;
 use TinyBlocks\Time\Timezone;
+use TinyBlocks\Time\Timezones;
 
 final class CountryTimezonesTest extends TestCase
 {
@@ -225,6 +226,21 @@ final class CountryTimezonesTest extends TestCase
 
         /** @Then it is rejected */
         self::assertFalse($contains);
+    }
+
+    public function testFromWhenTimezonesAreGivenThenTheFirstOneIsTheDefault(): void
+    {
+        /** @Given timezones that are not in alphabetical order */
+        $timezones = Timezones::fromStrings('Europe/Lisbon', 'Atlantic/Azores');
+
+        /** @When creating the timezones of a country from them */
+        $countryTimezones = CountryTimezones::from(timezones: $timezones);
+
+        /** @Then the first one is the default */
+        self::assertSame('Europe/Lisbon', $countryTimezones->default()->value);
+
+        /** @And the order is kept */
+        self::assertSame(['Europe/Lisbon', 'Atlantic/Azores'], $countryTimezones->toStrings());
     }
 
     #[DataProvider('jsonDataProvider')]

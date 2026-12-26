@@ -28,6 +28,11 @@ parameters:
           path: tests/Unit/CountryTimezonesTest.php
         - identifier: missingType.iterableValue
           path: tests/Unit/InternalStaticSurfaceTest.php
+        - identifier: missingType.iterableValue
+          path: tests/Unit/MappedReadingTest.php
+        # The data providers of the mapper tests carry the type to read and the expected exception as plain strings.
+        - identifier: argument.type
+          path: tests/Unit/MappedReadingTest.php
         # The class names of the data provider arrive as plain strings.
         - identifier: argument.type
           path: tests/Unit/InternalStaticSurfaceTest.php

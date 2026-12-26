@@ -6,12 +6,14 @@ namespace TinyBlocks\Country;
 
 use JsonSerializable;
 use TinyBlocks\Collection\Collection;
+use TinyBlocks\Mapper\ElementType;
 
 /**
  * Collection of ISO 3166-2 subdivisions.
  *
  * @extends Collection<Subdivision>
  */
+#[ElementType(type: Subdivision::class)]
 final class Subdivisions extends Collection implements JsonSerializable
 {
     /**

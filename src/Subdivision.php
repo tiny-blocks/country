@@ -7,6 +7,7 @@ namespace TinyBlocks\Country;
 use JsonSerializable;
 use TinyBlocks\Country\Exceptions\InvalidSubdivisionCode;
 use TinyBlocks\Country\Internal\SubdivisionData;
+use TinyBlocks\Mapper\Factory;
 use TinyBlocks\Vo\ValueObject;
 use TinyBlocks\Vo\ValueObjectBehavior;
 
@@ -18,6 +19,7 @@ use TinyBlocks\Vo\ValueObjectBehavior;
  *
  * @see https://www.iso.org/glossary-for-iso-3166.html
  */
+#[Factory(method: 'fromString')]
 final readonly class Subdivision implements ValueObject, JsonSerializable
 {
     use ValueObjectBehavior;
