@@ -4,16 +4,19 @@
     "license": "MIT",
     "type": "library",
     "keywords": [
+        "php",
         "iana",
-        "country",
         "alpha-2",
         "alpha-3",
-        "numeric",
+        "country",
         "timezone",
         "iso-3166-1",
         "iso-3166-2",
+        "open-source",
         "subdivision",
-        "tiny-blocks"
+        "tiny-blocks",
+        "value-object",
+        "country-codes"
     ],
     "authors": [
         {
