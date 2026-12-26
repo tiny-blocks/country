@@ -9,6 +9,7 @@ use DateTimeZone;
 use JsonSerializable;
 use TinyBlocks\Collection\Collection;
 use TinyBlocks\Country\Internal\FormerTimezoneNames;
+use TinyBlocks\Mapper\Factory;
 use TinyBlocks\Time\Timezone;
 use TinyBlocks\Time\Timezones;
 use TinyBlocks\Vo\ValueObject;
@@ -16,15 +17,31 @@ use TinyBlocks\Vo\ValueObject;
 /**
  * Collection of Timezone objects for a country.
  *
- * <p>Built from PHP's ICU/IANA timezone database, the authoritative source for timezone data. The entries come in
- * the alphabetical order of their identifiers, which says nothing about how many people live in each one.</p>
+ * <p>The list of a country code is built from PHP's ICU/IANA timezone database, the authoritative source for timezone
+ * data. Its entries come in the alphabetical order of their identifiers, which says nothing about how many people live
+ * in each one.</p>
  *
  * <p>Two instances are equal when they hold the same identifiers in the same order.</p>
  */
+#[Factory(method: 'from')]
 final readonly class CountryTimezones implements ValueObject, Countable, JsonSerializable
 {
     private function __construct(private Timezone $default, private Timezones $timezones)
     {
+    }
+
+    /**
+     * Creates a CountryTimezones from a list of timezones, kept in the given order.
+     *
+     * <p>It does not tell whether the timezones belong to one country. Use {@see CountryTimezones::fromAlpha2()} for
+     * the timezones that PHP lists for a country.</p>
+     *
+     * @param Timezones $timezones The timezones of the country, whose first one becomes the default.
+     * @return CountryTimezones A new instance with the given timezones, whose default is UTC when there is none.
+     */
+    public static function from(Timezones $timezones): CountryTimezones
+    {
+        return new CountryTimezones(default: ($timezones->all()[0] ?? Timezone::utc()), timezones: $timezones);
     }
 
     /**
@@ -36,10 +53,8 @@ final readonly class CountryTimezones implements ValueObject, Countable, JsonSer
     public static function fromAlpha2(Alpha2Code $alpha2): CountryTimezones
     {
         $identifiers = DateTimeZone::listIdentifiers(DateTimeZone::PER_COUNTRY, $alpha2->value);
-        $timezones = Timezones::fromStrings(...$identifiers);
-        $default = ($timezones->all()[0] ?? Timezone::utc());
 
-        return new CountryTimezones(default: $default, timezones: $timezones);
+        return CountryTimezones::from(timezones: Timezones::fromStrings(...$identifiers));
     }
 
     /**
@@ -68,7 +83,7 @@ final readonly class CountryTimezones implements ValueObject, Countable, JsonSer
     }
 
     /**
-     * Returns the first Timezone of this country in alphabetical order.
+     * Returns the first Timezone of the list.
      *
      * <p>It is not the main timezone of the country. When the country has more than one, the first is often a remote
      * place, such as <code>America/Adak</code> for the United States and <code>Atlantic/Azores</code> for Portugal.

@@ -24,6 +24,7 @@
         - [all](#all)
     + [Timezones](#timezones)
         - [Listing timezones](#listing-timezones)
+        - [Creating a list of timezones](#creating-a-list-of-timezones)
         - [default](#default)
         - [contains](#contains)
         - [findByIdentifierOrUtc](#findbyidentifierorutc)
@@ -32,6 +33,7 @@
         - [hashCode](#hashcode)
     + [Converting](#converting)
         - [JSON](#json)
+        - [Mapper](#mapper)
 * [License](#license)
 * [Contributing](#contributing)
 
@@ -220,7 +222,7 @@ Countries::all()->findBy($isJapan)->alpha2()->value; # JP
 #### Listing timezones
 
 `timezones` returns a `CountryTimezones`, with the IANA timezones of the country in alphabetical order. They come from
-the timezone database of PHP. `CountryTimezones::fromAlpha2` creates the same list from an `Alpha2Code`.
+the timezone database of PHP.
 
 ```php
 Country::fromString(code: 'PT')->timezones()->toStrings(); # ['Atlantic/Azores', 'Atlantic/Madeira', 'Europe/Lisbon']
@@ -232,9 +234,29 @@ Country::fromString(code: 'PT')->timezones()->toStrings(); # ['Atlantic/Azores',
 | `count`     | The number of timezones.                                                          |
 | `toStrings` | A list of names.                                                                  |
 
+#### Creating a list of timezones
+
+`CountryTimezones::fromAlpha2` creates the list of `timezones` from an `Alpha2Code`. `CountryTimezones::from` creates
+one from the `Timezones` that you give, in that order. It does not check that they belong to one country.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use TinyBlocks\Country\Alpha2Code;
+use TinyBlocks\Country\CountryTimezones;
+use TinyBlocks\Time\Timezones;
+
+CountryTimezones::fromAlpha2(alpha2: Alpha2Code::JAPAN)->toStrings(); # ['Asia/Tokyo']
+
+$timezones = Timezones::fromStrings('Europe/Lisbon', 'Atlantic/Azores');
+CountryTimezones::from(timezones: $timezones)->default()->value; # Europe/Lisbon
+```
+
 #### default
 
-Returns the first timezone in alphabetical order, or `UTC` when the country has none.
+Returns the first timezone of the list, or `UTC` when the list is empty.
 
 ```php
 Country::fromString(code: 'PT')->timezones()->default()->value; # Atlantic/Azores
@@ -310,6 +332,43 @@ its `toJson` with `TinyBlocks\Collection\KeyPreservation::DISCARD`.
 
 A class that extends `Country` and adds properties is also written as the Alpha-2 code, unless it overrides
 `jsonSerialize`.
+
+#### Mapper
+
+[tiny-blocks/mapper](https://github.com/tiny-blocks/mapper) builds your objects from arrays or JSON, and writes them
+back.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use TinyBlocks\Country\Country;
+use TinyBlocks\Country\Subdivision;
+use TinyBlocks\Country\Subdivisions;
+use TinyBlocks\Mapper\Mapper;
+
+final readonly class Carrier
+{
+    public function __construct(public Country $country, public Subdivision $hub, public Subdivisions $serves)
+    {
+    }
+}
+
+$mapper = Mapper::create();
+$source = '{"country":"BR","hub":"BR-SP","serves":["BR-RJ","BR-SP"]}';
+$carrier = $mapper->toObject(type: Carrier::class, source: $source);
+
+$carrier->serves->first()->name(); # Rio de Janeiro
+$mapper->toJson(source: $carrier); # {"country":"BR","hub":"BR-SP","serves":["BR-RJ","BR-SP"]}
+```
+
+* An unknown subdivision raises `InvalidSubdivisionCode`. An unknown country raises
+  `TinyBlocks\Mapper\Exceptions\UnmappableSource`.
+* A `Country` is read from its Alpha-2 code only.
+* **Every element of `Countries` is read as a `Country`.** An element of a class that extends `Country` loses the
+  properties that the class adds.
+* The `default` of a `CountryTimezones` is not read. It is the first timezone of the list that is read.
 
 ## License
 
