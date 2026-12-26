@@ -22,4 +22,13 @@ parameters:
           path: tests/Unit/CountryTest.php
         - identifier: missingType.iterableValue
           path: tests/Unit/CountryCodeTest.php
+        - identifier: missingType.iterableValue
+          path: tests/Unit/SubdivisionTest.php
+        - identifier: missingType.iterableValue
+          path: tests/Unit/CountryTimezonesTest.php
+        - identifier: missingType.iterableValue
+          path: tests/Unit/InternalStaticSurfaceTest.php
+        # The class names of the data provider arrive as plain strings.
+        - identifier: argument.type
+          path: tests/Unit/InternalStaticSurfaceTest.php
     reportUnmatchedIgnoredErrors: true

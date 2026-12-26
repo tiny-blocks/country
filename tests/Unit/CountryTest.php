@@ -7,8 +7,10 @@ namespace Test\TinyBlocks\Country\Unit;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Test\TinyBlocks\Country\Models\CountryWithCallingCode;
+use TinyBlocks\Collection\Collection;
 use TinyBlocks\Country\Alpha2Code;
 use TinyBlocks\Country\Alpha3Code;
+use TinyBlocks\Country\Countries;
 use TinyBlocks\Country\Country;
 use TinyBlocks\Country\CountryCode;
 use TinyBlocks\Country\CountryTimezones;
@@ -204,6 +206,18 @@ final class CountryTest extends TestCase
         self::assertSame('+55', $country->callingCode());
     }
 
+    public function testJsonEncodeWhenCountryThenWritesAlpha2Code(): void
+    {
+        /** @Given a Country created from its Alpha-3 code */
+        $country = Country::fromString(code: 'BRA');
+
+        /** @When encoding it as JSON */
+        $json = json_encode($country);
+
+        /** @Then it is the Alpha-2 code */
+        self::assertSame('"BR"', $json);
+    }
+
     public function testEqualsWhenDifferentCodeThenCountriesDiffer(): void
     {
         /** @Given a Country for Brazil */
@@ -217,6 +231,78 @@ final class CountryTest extends TestCase
 
         /** @Then they are not equal */
         self::assertFalse($areEqual);
+    }
+
+    public function testJsonEncodeWhenSubdivisionsThenListsTheirCodes(): void
+    {
+        /** @Given a Country that is not the first one in the data */
+        $country = Country::from(code: Alpha2Code::MONTENEGRO);
+
+        /** @When encoding its first subdivisions as JSON */
+        $json = json_encode($country->subdivisions()->slice(offset: 0, length: 2));
+
+        /** @Then it is a list of codes, not an object */
+        self::assertSame('["ME-01","ME-02"]', $json);
+    }
+
+    public function testJsonEncodeWhenPublicValuesThenMatchesTheMapper(): void
+    {
+        /** @Given a Country with subdivisions and more than one timezone */
+        $country = Country::from(code: Alpha2Code::PORTUGAL);
+
+        /** @And a list of every kind of public value */
+        $values = [$country, $country->timezones(), $country->subdivisions(), Countries::all()];
+
+        /** @When encoding it as JSON */
+        $json = json_encode($values);
+
+        /** @Then it is the document the mapper writes */
+        self::assertSame(Collection::createFrom(elements: $values)->toJson(), $json);
+    }
+
+    public function testSubdivisionsWhenRebuiltThenCollectionsAreEqual(): void
+    {
+        /** @Given the subdivisions of a Country */
+        $subdivisions = Country::fromString(code: 'BR')->subdivisions();
+
+        /** @When comparing them with the ones of the same Country in another instance */
+        $areEqual = $subdivisions->equals(other: Country::fromString(code: 'BRA')->subdivisions());
+
+        /** @Then they are equal */
+        self::assertTrue($areEqual);
+    }
+
+    public function testSubdivisionsWhenCountryHasThemThenKeysAreSequential(): void
+    {
+        /** @Given a Country that is not the first one in the data */
+        $country = Country::from(code: Alpha2Code::BRAZIL);
+
+        /** @When reading its subdivisions */
+        $subdivisions = $country->subdivisions();
+
+        /** @Then the keys go from zero to the last position */
+        self::assertSame(range(0, 26), array_keys($subdivisions->elements()));
+
+        /** @And the first position holds the first subdivision */
+        self::assertSame('BR-AC', $subdivisions->getBy(index: 0)?->code());
+    }
+
+    public function testSubdivisionsWhenEveryCountryIsReadThenAllCodesAreListed(): void
+    {
+        /** @Given the collection of every country */
+        $countries = Countries::all();
+
+        /** @When adding up the subdivisions that belong to the country that lists them */
+        $total = $countries->reduce(
+            accumulator: static fn(int $carry, Country $country): int => ($carry + $country
+                ->subdivisions()
+                ->filter(static fn(Subdivision $subdivision): bool => $subdivision->belongsTo(country: $country))
+                ->count()),
+            initial: 0
+        );
+
+        /** @Then it is the number of codes in the ISO 3166-2 data */
+        self::assertSame(5046, $total);
     }
 
     public static function isoShortNameDataProvider(): array

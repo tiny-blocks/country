@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Test\TinyBlocks\Country\Unit;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use TinyBlocks\Country\Alpha2Code;
 use TinyBlocks\Country\Country;
@@ -88,6 +89,19 @@ final class SubdivisionTest extends TestCase
         self::assertSame(Alpha2Code::BRAZIL, $countryCode);
     }
 
+    #[DataProvider('categoryDataProvider')]
+    public function testCategoryWhenCodeIsKnownThenIsTheIsoType(string $code, SubdivisionCategory $expected): void
+    {
+        /** @Given a subdivision for a known code */
+        $subdivision = Subdivision::fromString(code: $code);
+
+        /** @When reading its category */
+        $category = $subdivision->category();
+
+        /** @Then it is the type ISO publishes for that code */
+        self::assertSame($expected, $category);
+    }
+
     public function testTryFromStringWhenUnknownThenReturnsNull(): void
     {
         /** @Given an unknown subdivision code */
@@ -139,6 +153,30 @@ final class SubdivisionTest extends TestCase
         self::assertTrue($areEqual);
     }
 
+    public function testJsonEncodeWhenSubdivisionThenWritesItsCode(): void
+    {
+        /** @Given a subdivision for São Paulo */
+        $subdivision = Subdivision::fromString(code: 'BR-SP');
+
+        /** @When encoding it as JSON */
+        $json = json_encode($subdivision);
+
+        /** @Then it is the ISO 3166-2 code */
+        self::assertSame('"BR-SP"', $json);
+    }
+
+    #[DataProvider('incompleteCodeDataProvider')]
+    public function testTryFromStringWhenIncompleteThenReturnsNull(string $code): void
+    {
+        /** @Given a text that is only part of a subdivision code */
+
+        /** @When trying to create a subdivision from it */
+        $subdivision = Subdivision::tryFromString(code: $code);
+
+        /** @Then null is returned */
+        self::assertNull($subdivision);
+    }
+
     public function testTryFromStringWhenKnownThenReturnsSubdivision(): void
     {
         /** @Given a known ISO 3166-2 code */
@@ -178,6 +216,19 @@ final class SubdivisionTest extends TestCase
         self::assertFalse($areEqual);
     }
 
+    #[DataProvider('footnoteDataProvider')]
+    public function testNameWhenIsoAddsAFootnoteMarkThenMarkIsLeftOut(string $code, string $expectedName): void
+    {
+        /** @Given a subdivision whose name ISO publishes with a footnote mark */
+        $subdivision = Subdivision::fromString(code: $code);
+
+        /** @When reading its name */
+        $name = $subdivision->name();
+
+        /** @Then it is the name alone */
+        self::assertSame($expectedName, $name);
+    }
+
     public function testFromStringWhenUnknownThenThrowsInvalidSubdivisionCode(): void
     {
         /** @Given an unknown subdivision code */
@@ -206,5 +257,39 @@ final class SubdivisionTest extends TestCase
 
         /** @Then null is returned */
         self::assertNull($subdivision);
+    }
+
+    public static function categoryDataProvider(): array
+    {
+        return [
+            'First code of the data'        => ['code' => 'AD-02', 'expected' => SubdivisionCategory::PARISH],
+            'Last code of the data'         => ['code' => 'ZW-MW', 'expected' => SubdivisionCategory::PROVINCE],
+            'Usual category of the country' => ['code' => 'BR-RJ', 'expected' => SubdivisionCategory::STATE],
+            'First exception of the data'   => ['code' => 'AG-10', 'expected' => SubdivisionCategory::DEPENDENCY],
+            'Exception in the same country' => ['code' => 'BR-DF', 'expected' => SubdivisionCategory::FEDERAL_DISTRICT],
+            'Exception in United States'    => ['code' => 'US-DC', 'expected' => SubdivisionCategory::DISTRICT],
+            'Last exception of the data'    => ['code' => 'YE-SA', 'expected' => SubdivisionCategory::MUNICIPALITY]
+        ];
+    }
+
+    public static function footnoteDataProvider(): array
+    {
+        return [
+            'Asterisk in Spain'         => ['code' => 'ES-A', 'expectedName' => 'Alacant'],
+            'Dagger in North Macedonia' => ['code' => 'MK-801', 'expectedName' => 'Aerodrom']
+        ];
+    }
+
+    public static function incompleteCodeDataProvider(): array
+    {
+        return [
+            'Empty'                   => ['code' => ''],
+            'Country only'            => ['code' => 'BR'],
+            'Country and separator'   => ['code' => 'BR-'],
+            'Subdivision part only'   => ['code' => 'SP'],
+            'Lowercase'               => ['code' => 'br-sp'],
+            'Code of another country' => ['code' => 'US-SP'],
+            'Trailing line break'     => ['code' => "BR-SP\n"]
+        ];
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TinyBlocks\Country;
 
+use JsonSerializable;
 use TinyBlocks\Country\Exceptions\InvalidCountryCode;
 use TinyBlocks\Country\Internal\CountryData;
 use TinyBlocks\Vo\ValueObject;
@@ -18,7 +19,7 @@ use TinyBlocks\Vo\ValueObjectBehavior;
  *
  * @see https://www.iso.org/iso-3166-country-codes.html
  */
-class Country implements ValueObject
+class Country implements ValueObject, JsonSerializable
 {
     use ValueObjectBehavior;
 
@@ -135,5 +136,17 @@ class Country implements ValueObject
     public function subdivisions(): Subdivisions
     {
         return CountryData::subdivisionsOf(alpha2: $this->alpha2);
+    }
+
+    /**
+     * Returns the country as a JSON string, the text the mapper writes for it as a property.
+     *
+     * <p>A subclass that adds properties and wants them in the JSON overrides this method.</p>
+     *
+     * @return string The Alpha-2 code (e.g. 'BR').
+     */
+    public function jsonSerialize(): mixed
+    {
+        return $this->alpha2->value;
     }
 }

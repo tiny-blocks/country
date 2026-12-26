@@ -6,21 +6,23 @@ namespace TinyBlocks\Country;
 
 use Countable;
 use DateTimeZone;
+use JsonSerializable;
+use TinyBlocks\Collection\Collection;
+use TinyBlocks\Country\Internal\FormerTimezoneNames;
 use TinyBlocks\Time\Timezone;
 use TinyBlocks\Time\Timezones;
 use TinyBlocks\Vo\ValueObject;
-use TinyBlocks\Vo\ValueObjectBehavior;
 
 /**
  * Collection of Timezone objects for a country.
  *
- * Built from PHP's ICU/IANA timezone database, the authoritative source for timezone data.
- * The first entry is the default (primary) timezone for the country.
+ * <p>Built from PHP's ICU/IANA timezone database, the authoritative source for timezone data. The entries come in
+ * the alphabetical order of their identifiers, which says nothing about how many people live in each one.</p>
+ *
+ * <p>Two instances are equal when they hold the same identifiers in the same order.</p>
  */
-final readonly class CountryTimezones implements ValueObject, Countable
+final readonly class CountryTimezones implements ValueObject, Countable, JsonSerializable
 {
-    use ValueObjectBehavior;
-
     private function __construct(private Timezone $default, private Timezones $timezones)
     {
     }
@@ -60,13 +62,20 @@ final readonly class CountryTimezones implements ValueObject, Countable
         return $this->timezones->count();
     }
 
+    public function equals(ValueObject $other): bool
+    {
+        return $other instanceof CountryTimezones && $this->toStrings() === $other->toStrings();
+    }
+
     /**
-     * Returns the default (primary) Timezone for this country.
+     * Returns the first Timezone of this country in alphabetical order.
      *
-     * The first identifier returned by the IANA database is used as the default. Falls back to
-     * UTC when no timezone is available.
+     * <p>It is not the main timezone of the country. When the country has more than one, the first is often a remote
+     * place, such as <code>America/Adak</code> for the United States and <code>Atlantic/Azores</code> for Portugal.
+     * Use it only when {@see CountryTimezones::count()} is 1, and otherwise let the user or the application pick one
+     * of {@see CountryTimezones::all()}.</p>
      *
-     * @return Timezone The default timezone for the country.
+     * @return Timezone The first timezone of the country, or UTC when the country has none.
      */
     public function default(): Timezone
     {
@@ -76,12 +85,20 @@ final readonly class CountryTimezones implements ValueObject, Countable
     /**
      * Tells whether the given IANA identifier belongs to this country's timezones.
      *
+     * <p>A former name counts as its current one, so India contains <code>Asia/Calcutta</code>.</p>
+     *
      * @param string $iana The IANA timezone identifier to check (e.g. America/New_York).
      * @return bool True if the identifier belongs to this country, false otherwise.
      */
     public function contains(string $iana): bool
     {
-        return $this->timezones->contains(iana: $iana);
+        return $this->timezones->contains(iana: $iana)
+            || $this->timezones->contains(iana: FormerTimezoneNames::currentNameOf(iana: $iana));
+    }
+
+    public function hashCode(): string
+    {
+        return Collection::createFrom(elements: $this->toStrings())->hashCode();
     }
 
     /**
@@ -95,13 +112,30 @@ final readonly class CountryTimezones implements ValueObject, Countable
     }
 
     /**
+     * Returns the timezones as the structure the mapper writes.
+     *
+     * @return array{default: string, timezones: array{timezones: list<string>}} The first identifier under the key
+     *     <code>default</code>, and all of them under <code>timezones</code>.
+     */
+    public function jsonSerialize(): array
+    {
+        return ['default' => $this->default->value, 'timezones' => $this->timezones->jsonSerialize()];
+    }
+
+    /**
      * Finds a Timezone object by its IANA identifier.
+     *
+     * <p>A former name finds its current one, so <code>Asia/Calcutta</code> returns <code>Asia/Kolkata</code>.</p>
      *
      * @param string $iana The IANA timezone identifier to find (e.g. America/New_York).
      * @return Timezone The corresponding Timezone object if found, or UTC if not found.
      */
     public function findByIdentifierOrUtc(string $iana): Timezone
     {
-        return $this->timezones->findByIdentifierOrUtc(iana: $iana);
+        $timezone = $this->timezones->findByIdentifier(iana: $iana);
+
+        return is_null($timezone)
+            ? $this->timezones->findByIdentifierOrUtc(iana: FormerTimezoneNames::currentNameOf(iana: $iana))
+            : $timezone;
     }
 }
