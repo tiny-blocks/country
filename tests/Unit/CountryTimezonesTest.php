@@ -4,13 +4,28 @@ declare(strict_types=1);
 
 namespace Test\TinyBlocks\Country\Unit;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use TinyBlocks\Country\Alpha2Code;
+use TinyBlocks\Country\Countries;
+use TinyBlocks\Country\Country;
 use TinyBlocks\Country\CountryTimezones;
 use TinyBlocks\Time\Timezone;
 
 final class CountryTimezonesTest extends TestCase
 {
+    public function testEqualsWhenRebuiltThenTrue(): void
+    {
+        /** @Given the timezones for Portugal */
+        $timezones = CountryTimezones::fromAlpha2(alpha2: Alpha2Code::PORTUGAL);
+
+        /** @When comparing them with a rebuilt copy */
+        $areEqual = $timezones->equals(other: CountryTimezones::fromAlpha2(alpha2: Alpha2Code::PORTUGAL));
+
+        /** @Then they are equal */
+        self::assertTrue($areEqual);
+    }
+
     public function testCountMatchesNumberOfEntries(): void
     {
         /** @Given the timezones for a country */
@@ -47,6 +62,20 @@ final class CountryTimezonesTest extends TestCase
         foreach ($entries as $entry) {
             self::assertInstanceOf(Timezone::class, $entry);
         }
+    }
+
+    #[DataProvider('formerNameDataProvider')]
+    public function testContainsWhenFormerNameThenTrue(string $iana, string $current, Alpha2Code $alpha2): void
+    {
+        /** @Given the timezones for a country that lists the current name */
+        $timezones = CountryTimezones::fromAlpha2(alpha2: $alpha2);
+
+        /** @When checking the former name */
+        $contains = $timezones->contains(iana: $iana);
+
+        /** @Then it belongs to the country, as the current one does */
+        self::assertSame($timezones->contains(iana: $current), $contains);
+        self::assertTrue($contains);
     }
 
     public function testDefaultFallsBackToUtcWhenEmpty(): void
@@ -87,6 +116,18 @@ final class CountryTimezonesTest extends TestCase
         }
     }
 
+    public function testEqualsWhenAnotherCountryThenFalse(): void
+    {
+        /** @Given the timezones for Portugal */
+        $timezones = CountryTimezones::fromAlpha2(alpha2: Alpha2Code::PORTUGAL);
+
+        /** @When comparing them with the ones for Japan */
+        $areEqual = $timezones->equals(other: CountryTimezones::fromAlpha2(alpha2: Alpha2Code::JAPAN));
+
+        /** @Then they are not equal */
+        self::assertFalse($areEqual);
+    }
+
     public function testCountIsOneForSingleTimezoneCountry(): void
     {
         /** @Given the timezones for a single-timezone country */
@@ -99,6 +140,21 @@ final class CountryTimezonesTest extends TestCase
         self::assertSame(1, $count);
     }
 
+    public function testHashCodeWhenRebuiltThenHashesMatch(): void
+    {
+        /** @Given the timezones for Portugal */
+        $timezones = CountryTimezones::fromAlpha2(alpha2: Alpha2Code::PORTUGAL);
+
+        /** @When hashing them */
+        $hashCode = $timezones->hashCode();
+
+        /** @Then a rebuilt copy has the same hash */
+        self::assertSame(CountryTimezones::fromAlpha2(alpha2: Alpha2Code::PORTUGAL)->hashCode(), $hashCode);
+
+        /** @And another country has a different one */
+        self::assertNotSame(CountryTimezones::fromAlpha2(alpha2: Alpha2Code::JAPAN)->hashCode(), $hashCode);
+    }
+
     public function testContainsWhenIdentifierBelongsThenTrue(): void
     {
         /** @Given the timezones for Japan */
@@ -109,6 +165,18 @@ final class CountryTimezonesTest extends TestCase
 
         /** @Then it is recognized */
         self::assertTrue($contains);
+    }
+
+    public function testEqualsWhenAnotherValueObjectThenFalse(): void
+    {
+        /** @Given the timezones for Portugal */
+        $timezones = CountryTimezones::fromAlpha2(alpha2: Alpha2Code::PORTUGAL);
+
+        /** @When comparing them with the country itself */
+        $areEqual = $timezones->equals(other: Country::from(code: Alpha2Code::PORTUGAL));
+
+        /** @Then they are not equal */
+        self::assertFalse($areEqual);
     }
 
     public function testContainsWhenIdentifierForeignThenFalse(): void
@@ -145,5 +213,122 @@ final class CountryTimezonesTest extends TestCase
 
         /** @Then the matching Timezone is returned */
         self::assertSame('America/New_York', $timezone->value);
+    }
+
+    public function testContainsWhenFormerNameOfAnotherCountryThenFalse(): void
+    {
+        /** @Given the timezones for Japan */
+        $timezones = CountryTimezones::fromAlpha2(alpha2: Alpha2Code::JAPAN);
+
+        /** @When checking a former name of a timezone of India */
+        $contains = $timezones->contains(iana: 'Asia/Calcutta');
+
+        /** @Then it is rejected */
+        self::assertFalse($contains);
+    }
+
+    #[DataProvider('jsonDataProvider')]
+    public function testJsonEncodeWhenTimezonesThenWritesDefaultAndAllOfThem(Alpha2Code $alpha2, string $expected): void
+    {
+        /** @Given the timezones for a country */
+        $timezones = CountryTimezones::fromAlpha2(alpha2: $alpha2);
+
+        /** @When encoding them as JSON */
+        $json = json_encode($timezones, JSON_UNESCAPED_SLASHES);
+
+        /** @Then it has the default and every identifier */
+        self::assertSame($expected, $json);
+    }
+
+    #[DataProvider('formerNameDataProvider')]
+    public function testFindByIdentifierOrUtcWhenFormerNameThenReturnsCurrentOne(
+        string $iana,
+        string $current,
+        Alpha2Code $alpha2
+    ): void {
+        /** @Given the timezones for a country that lists the current name */
+        $timezones = CountryTimezones::fromAlpha2(alpha2: $alpha2);
+
+        /** @When searching for the former name */
+        $timezone = $timezones->findByIdentifierOrUtc(iana: $iana);
+
+        /** @Then the timezone of the country is returned under its current name */
+        self::assertSame($current, $timezone->value);
+    }
+
+    public function testFindByIdentifierOrUtcWhenListedNameThenReturnsTheSameName(): void
+    {
+        /** @Given the collection of every country */
+        $countries = Countries::all();
+
+        /** @When keeping the countries that do not find a name they list */
+        $withoutTheirOwnNames = $countries->filter(
+            static fn(Country $country): bool => array_any(
+                $country->timezones()->toStrings(),
+                static fn(string $iana): bool => $country
+                    ->timezones()
+                    ->findByIdentifierOrUtc(iana: $iana)->value !== $iana
+            )
+        );
+
+        /** @Then there is none */
+        self::assertTrue($withoutTheirOwnNames->isEmpty());
+    }
+
+    public function testContainsWhenFormerNameSharesOffsetsWithAnotherCountryThenFalse(): void
+    {
+        /** @Given the timezones for a country with the same offsets as Iceland */
+        $timezones = CountryTimezones::fromAlpha2(alpha2: Alpha2Code::GHANA);
+
+        /** @When checking the former name of the timezone of Iceland */
+        $contains = $timezones->contains(iana: 'Iceland');
+
+        /** @Then it is rejected */
+        self::assertFalse($contains);
+    }
+
+    public static function jsonDataProvider(): array
+    {
+        return [
+            'One timezone' => [
+                'alpha2'   => Alpha2Code::JAPAN,
+                'expected' => '{"default":"Asia/Tokyo","timezones":{"timezones":["Asia/Tokyo"]}}'
+            ],
+            'No timezone'  => [
+                'alpha2'   => Alpha2Code::BOUVET_ISLAND,
+                'expected' => '{"default":"UTC","timezones":{"timezones":[]}}'
+            ]
+        ];
+    }
+
+    public static function formerNameDataProvider(): array
+    {
+        return [
+            'India'         => [
+                'iana'    => 'Asia/Calcutta',
+                'current' => 'Asia/Kolkata',
+                'alpha2'  => Alpha2Code::INDIA
+            ],
+            'Eritrea'       => [
+                'iana'    => 'Africa/Asmera',
+                'current' => 'Africa/Asmara',
+                'alpha2'  => Alpha2Code::ERITREA
+            ],
+            'Iceland'       => [
+                'iana'    => 'Iceland',
+                'current' => 'Atlantic/Reykjavik',
+                'alpha2'  => Alpha2Code::ICELAND
+            ],
+            'Ukraine'       => [
+                'iana'    => 'Europe/Kiev',
+                'current' => 'Europe/Kyiv',
+                'alpha2'  => Alpha2Code::UKRAINE
+            ],
+            'United States' => [
+                'iana'    => 'US/Pacific',
+                'current' => 'America/Los_Angeles',
+                'alpha2'  => Alpha2Code::UNITED_STATES_OF_AMERICA
+            ]
+        ];
     }
 }

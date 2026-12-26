@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TinyBlocks\Country;
 
+use JsonSerializable;
 use TinyBlocks\Collection\Collection;
 
 /**
@@ -11,7 +12,7 @@ use TinyBlocks\Collection\Collection;
  *
  * @extends Collection<Country>
  */
-final class Countries extends Collection
+final class Countries extends Collection implements JsonSerializable
 {
     /**
      * Creates a Countries collection with every ISO 3166-1 country.
@@ -26,5 +27,15 @@ final class Countries extends Collection
         );
 
         return Countries::createFrom(elements: $countries);
+    }
+
+    /**
+     * Returns the collection as the structure the mapper writes.
+     *
+     * @return array<int|string, mixed> The Alpha-2 codes, under the keys of the collection.
+     */
+    public function jsonSerialize(): array
+    {
+        return $this->toArray();
     }
 }

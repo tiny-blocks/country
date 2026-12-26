@@ -13,6 +13,7 @@
     + [Subdivisions](#subdivisions)
     + [All countries](#all-countries)
     + [Timezones](#timezones)
+    + [JSON](#json)
 * [License](#license)
 * [Contributing](#contributing)
 
@@ -25,10 +26,10 @@ handle over an Alpha-2 code that resolves its name, its Alpha-3 and numeric code
 level down, resolving its name, its category, and its owning country from the ISO 3166-2 code.
 
 Construction works from any of the three code variants (Alpha-2, Alpha-3, or numeric), with automatic conversion between
-them. The data is generated from the ISO 3166 standard. Names are the official ISO English short names, so the values
-are stable and citable rather than derived. The library builds on the tiny-blocks value-object contract for immutability
-and structural equality, on tiny-blocks/time for timezones, and on tiny-blocks/collection for the country and
-subdivision collections.
+them. Codes, names, and categories follow the ISO 3166 standard. Country names are English short names, which for a few
+countries are shorter than the text ISO publishes, such as `United States` for `United States of America`. The library
+builds on the tiny-blocks value-object contract for immutability and structural equality, on tiny-blocks/time for
+timezones, and on tiny-blocks/collection for the country and subdivision collections.
 
 ## Installation
 
@@ -185,6 +186,8 @@ $subdivisions->count();      # 27
 $subdivisions->isEmpty();    # false
 ```
 
+The subdivisions form a list in the order of their codes, with keys that start at zero.
+
 ### All countries
 
 `Countries::all` returns every ISO 3166-1 country as a collection of `Country` handles.
@@ -203,8 +206,8 @@ $countries->count(); # 249
 
 ### Timezones
 
-Every `Country` exposes a `CountryTimezones` collection, built from the IANA timezone database through PHP. The first
-identifier is the default, and it falls back to `UTC` for territories without an assigned timezone.
+Every `Country` exposes a `CountryTimezones` collection, built from the IANA timezone database through PHP, in the
+alphabetical order of the identifiers.
 
 ```php
 <?php
@@ -221,6 +224,66 @@ $timezones->default()->value;                        # Asia/Tokyo
 $timezones->contains(iana: 'Asia/Tokyo');            # true
 $timezones->contains(iana: 'America/New_York');      # false
 $timezones->findByIdentifierOrUtc(iana: 'X')->value; # UTC
+```
+
+`default` returns the first identifier, or `UTC` for territories without an assigned timezone. **It is not the main
+timezone of the country.** When a country has more than one, the first in alphabetical order is often a remote place, so
+do not use it to set the local time of a person. Let the person or the application choose one of `all`.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use TinyBlocks\Country\Alpha2Code;
+use TinyBlocks\Country\Country;
+
+$timezones = Country::from(code: Alpha2Code::PORTUGAL)->timezones();
+
+$timezones->count();          # 3
+$timezones->toStrings();      # ['Atlantic/Azores', 'Atlantic/Madeira', 'Europe/Lisbon']
+$timezones->default()->value; # Atlantic/Azores
+```
+
+`contains` and `findByIdentifierOrUtc` also take a former name that the IANA database keeps for backward compatibility.
+The timezone found carries the current name.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use TinyBlocks\Country\Alpha2Code;
+use TinyBlocks\Country\Country;
+
+$timezones = Country::from(code: Alpha2Code::INDIA)->timezones();
+
+$timezones->contains(iana: 'Asia/Calcutta');                     # true
+$timezones->findByIdentifierOrUtc(iana: 'Asia/Calcutta')->value; # Asia/Kolkata
+```
+
+### JSON
+
+Every public value is written by `json_encode` in the form that
+[tiny-blocks/mapper](https://github.com/tiny-blocks/mapper) gives it inside another object. A class that extends
+`Country` and adds properties is also written as the Alpha-2 code, unless it overrides `jsonSerialize`.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use TinyBlocks\Country\Alpha2Code;
+use TinyBlocks\Country\Country;
+use TinyBlocks\Country\Subdivision;
+
+$country = Country::from(code: Alpha2Code::ANDORRA);
+
+json_encode($country);                               # "AD"
+json_encode($country->subdivisions());               # ["AD-02","AD-03","AD-04","AD-05","AD-06","AD-07","AD-08"]
+json_encode(Subdivision::fromString(code: 'AD-02')); # "AD-02"
+json_encode($country->timezones(), JSON_UNESCAPED_SLASHES);
+# {"default":"Europe/Andorra","timezones":{"timezones":["Europe/Andorra"]}}
 ```
 
 ## License

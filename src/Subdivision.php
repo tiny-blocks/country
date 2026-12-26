@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TinyBlocks\Country;
 
+use JsonSerializable;
 use TinyBlocks\Country\Exceptions\InvalidSubdivisionCode;
 use TinyBlocks\Country\Internal\SubdivisionData;
 use TinyBlocks\Vo\ValueObject;
@@ -17,7 +18,7 @@ use TinyBlocks\Vo\ValueObjectBehavior;
  *
  * @see https://www.iso.org/glossary-for-iso-3166.html
  */
-final readonly class Subdivision implements ValueObject
+final readonly class Subdivision implements ValueObject, JsonSerializable
 {
     use ValueObjectBehavior;
 
@@ -117,5 +118,15 @@ final readonly class Subdivision implements ValueObject
         [$prefix] = explode('-', $this->code);
 
         return Alpha2Code::from($prefix);
+    }
+
+    /**
+     * Returns the subdivision as a JSON string, the text the mapper writes for it as a property.
+     *
+     * @return string The ISO 3166-2 code (e.g. 'BR-SP').
+     */
+    public function jsonSerialize(): string
+    {
+        return $this->code;
     }
 }
