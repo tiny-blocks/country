@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Test\TinyBlocks\Country\Unit;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use TinyBlocks\Country\Alpha2Code;
@@ -216,6 +218,19 @@ final class CountryTimezonesTest extends TestCase
         self::assertSame('America/New_York', $timezone->value);
     }
 
+    #[DataProvider('heldFormerNameDataProvider')]
+    public function testContainsWhenTheListHoldsAFormerNameThenTrue(string $held, string $iana): void
+    {
+        /** @Given a list that holds a former name */
+        $timezones = CountryTimezones::from(timezones: Timezones::fromStrings('Asia/Tokyo', $held));
+
+        /** @When checking another name of the same timezone */
+        $contains = $timezones->contains(iana: $iana);
+
+        /** @Then it belongs to the list */
+        self::assertTrue($contains);
+    }
+
     public function testContainsWhenFormerNameOfAnotherCountryThenFalse(): void
     {
         /** @Given the timezones for Japan */
@@ -256,6 +271,45 @@ final class CountryTimezonesTest extends TestCase
         self::assertSame($expected, $json);
     }
 
+    public function testDefaultWhenTimezonesCameUnderTextKeysThenIsTheFirstOne(): void
+    {
+        /** @Given timezones created from an array with text keys */
+        $timezones = Timezones::fromStrings(...['mainland' => 'Europe/Lisbon', 'islands' => 'Atlantic/Azores']);
+
+        /** @When reading the default of the list created from them */
+        $default = CountryTimezones::from(timezones: $timezones)->default();
+
+        /** @Then it is the first one */
+        self::assertSame('Europe/Lisbon', $default->value);
+    }
+
+    public function testFindByIdentifierOrUtcWhenFormerNameThenHasTheSameClock(): void
+    {
+        /** @Given the names that the timezone database keeps only for old programs */
+        $formerNames = array_diff(
+            DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC),
+            DateTimeZone::listIdentifiers()
+        );
+
+        /** @And a start for the period in which a former name and its current one never differ */
+        $start = new DateTimeImmutable('2020-01-01T00:00:00Z')->getTimestamp();
+
+        /** @When keeping the countries that find one of those names in a timezone with other offsets */
+        $withAnotherClock = Countries::all()->filter(
+            static fn(Country $country): bool => array_any(
+                array_filter($formerNames, $country->timezones()->contains(...)),
+                static fn(string $iana): bool => new DateTimeZone($iana)->getTransitions($start) !== $country
+                    ->timezones()
+                    ->findByIdentifierOrUtc(iana: $iana)
+                    ->toDateTimeZone()
+                    ->getTransitions($start)
+            )
+        );
+
+        /** @Then there is none */
+        self::assertTrue($withAnotherClock->isEmpty());
+    }
+
     #[DataProvider('formerNameDataProvider')]
     public function testFindByIdentifierOrUtcWhenFormerNameThenReturnsCurrentOne(
         string $iana,
@@ -291,6 +345,19 @@ final class CountryTimezonesTest extends TestCase
         self::assertTrue($withoutTheirOwnNames->isEmpty());
     }
 
+    #[DataProvider('heldFormerNameDataProvider')]
+    public function testFindByIdentifierOrUtcWhenTheListHoldsAFormerNameThenReturnsIt(string $held, string $iana): void
+    {
+        /** @Given a list that holds a former name */
+        $timezones = CountryTimezones::from(timezones: Timezones::fromStrings('Asia/Tokyo', $held));
+
+        /** @When searching for another name of the same timezone */
+        $timezone = $timezones->findByIdentifierOrUtc(iana: $iana);
+
+        /** @Then it is the timezone of the list, under the name that the list has */
+        self::assertSame($held, $timezone->value);
+    }
+
     public function testContainsWhenFormerNameSharesOffsetsWithAnotherCountryThenFalse(): void
     {
         /** @Given the timezones for a country with the same offsets as Iceland */
@@ -301,6 +368,30 @@ final class CountryTimezonesTest extends TestCase
 
         /** @Then it is rejected */
         self::assertFalse($contains);
+    }
+
+    public function testFindByIdentifierOrUtcWhenTheListHoldsBothNamesThenReturnsTheSameName(): void
+    {
+        /** @Given a list that holds the current name before the former one */
+        $timezones = CountryTimezones::from(timezones: Timezones::fromStrings('Asia/Kolkata', 'Asia/Calcutta'));
+
+        /** @When searching for the former name */
+        $timezone = $timezones->findByIdentifierOrUtc(iana: 'Asia/Calcutta');
+
+        /** @Then the timezone with that exact name is returned */
+        self::assertSame('Asia/Calcutta', $timezone->value);
+    }
+
+    public function testFindByIdentifierOrUtcWhenTheListHoldsAnotherFormerNameThenReturnsTheCurrentOne(): void
+    {
+        /** @Given a list that holds a former name before the current one */
+        $timezones = CountryTimezones::from(timezones: Timezones::fromStrings('Asia/Chongqing', 'Asia/Shanghai'));
+
+        /** @When searching for another former name of the same timezone */
+        $timezone = $timezones->findByIdentifierOrUtc(iana: 'Asia/Harbin');
+
+        /** @Then it is the timezone with the current name */
+        self::assertSame('Asia/Shanghai', $timezone->value);
     }
 
     public static function jsonDataProvider(): array
@@ -345,6 +436,14 @@ final class CountryTimezonesTest extends TestCase
                 'current' => 'America/Los_Angeles',
                 'alpha2'  => Alpha2Code::UNITED_STATES_OF_AMERICA
             ]
+        ];
+    }
+
+    public static function heldFormerNameDataProvider(): array
+    {
+        return [
+            'Current name'        => ['held' => 'Europe/Kiev', 'iana' => 'Europe/Kyiv'],
+            'Another former name' => ['held' => 'Asia/Chongqing', 'iana' => 'Asia/Harbin']
         ];
     }
 }

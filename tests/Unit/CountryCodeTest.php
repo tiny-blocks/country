@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Test\TinyBlocks\Country\Unit;
 
+use Closure;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use TinyBlocks\Country\Alpha2Code;
@@ -119,26 +120,85 @@ final class CountryCodeTest extends TestCase
         self::assertNull(NumericCode::tryFromString(code: '999'));
     }
 
-    public function testFromStringWhenUnknownThenThrowsValueError(): void
+    #[DataProvider('unknownIntegerDataProvider')]
+    public function testTryFromIntegerWhenUnknownThenReturnsNull(int $code): void
     {
-        /** @Given an unknown code in each representation */
-        $factories = [
-            static fn(): Alpha2Code => Alpha2Code::fromString(code: 'ZZ'),
-            static fn(): Alpha3Code => Alpha3Code::fromString(code: 'ZZZ'),
-            static fn(): NumericCode => NumericCode::fromString(code: '999')
-        ];
+        /** @Given an integer that belongs to no country */
 
-        /** @When creating each code from its unknown value */
-        foreach ($factories as $createFromUnknown) {
-            /** @Then a ValueError is thrown */
-            $thrown = false;
-            try {
-                $createFromUnknown();
-            } catch (ValueError) {
-                $thrown = true;
-            }
-            self::assertTrue($thrown);
-        }
+        /** @When trying to create the numeric code from it */
+        $numeric = NumericCode::tryFromInteger(code: $code);
+
+        /** @Then null is returned */
+        self::assertNull($numeric);
+    }
+
+    #[DataProvider('unknownCodeDataProvider')]
+    public function testFromStringWhenUnknownThenThrowsValueError(string $code, Closure $fromString): void
+    {
+        /** @Given an unknown code in one of the three representations */
+
+        /** @Then a ValueError is thrown */
+        $this->expectException(ValueError::class);
+
+        /** @When creating the code from it */
+        $fromString($code);
+    }
+
+    #[DataProvider('unknownIntegerDataProvider')]
+    public function testFromIntegerWhenUnknownThenThrowsValueError(int $code): void
+    {
+        /** @Given an integer that belongs to no country */
+
+        /** @Then a ValueError is thrown */
+        $this->expectException(ValueError::class);
+
+        /** @When creating the numeric code from it */
+        NumericCode::fromInteger(code: $code);
+    }
+
+    public function testLibyaWhenReadByItsCurrentNameThenIsTheSameCase(): void
+    {
+        /** @Given the Alpha-2 code of Libya under its current name */
+        $alpha2 = Alpha2Code::LIBYA;
+
+        /** @When converting it to the other two representations */
+        $others = [$alpha2->toAlpha3(), $alpha2->toNumeric()];
+
+        /** @Then each one is Libya under its current name too */
+        self::assertSame([Alpha3Code::LIBYA, NumericCode::LIBYA], $others);
+
+        /** @And it is the code that ISO gives to Libya */
+        self::assertSame('LY', $alpha2->value);
+    }
+
+    public function testFromIntegerWhenEveryCodeIsWrittenAsIntegerThenReadsItBack(): void
+    {
+        /** @Given every numeric code */
+        $codes = NumericCode::cases();
+
+        /** @When reading each one back from its integer */
+        $readBack = array_map(
+            static fn(NumericCode $code): NumericCode => NumericCode::fromInteger(code: $code->toInteger()),
+            $codes
+        );
+
+        /** @Then they are the same codes */
+        self::assertSame($codes, $readBack);
+    }
+
+    public function testTryFromIntegerWhenEveryCodeIsWrittenAsIntegerThenReadsItBack(): void
+    {
+        /** @Given every numeric code */
+        $codes = NumericCode::cases();
+
+        /** @When trying to read each one back from its integer */
+        $readBack = array_map(
+            static fn(NumericCode $code): ?NumericCode => NumericCode::tryFromInteger(code: $code->toInteger()),
+            $codes
+        );
+
+        /** @Then they are the same codes */
+        self::assertSame($codes, $readBack);
     }
 
     public static function toStringDataProvider(): array
@@ -157,6 +217,26 @@ final class CountryCodeTest extends TestCase
             'Brazil leading zero'      => ['numeric' => NumericCode::BRAZIL, 'expected' => 76],
             'Afghanistan two zeros'    => ['numeric' => NumericCode::AFGHANISTAN, 'expected' => 4],
             'United States no padding' => ['numeric' => NumericCode::UNITED_STATES_OF_AMERICA, 'expected' => 840]
+        ];
+    }
+
+    public static function unknownCodeDataProvider(): array
+    {
+        return [
+            'Alpha-2' => ['code' => 'ZZ', 'fromString' => Alpha2Code::fromString(...)],
+            'Alpha-3' => ['code' => 'ZZZ', 'fromString' => Alpha3Code::fromString(...)],
+            'Numeric' => ['code' => '999', 'fromString' => NumericCode::fromString(...)]
+        ];
+    }
+
+    public static function unknownIntegerDataProvider(): array
+    {
+        return [
+            'Zero'                       => ['code' => 0],
+            'Unassigned'                 => ['code' => 999],
+            'Four digits'                => ['code' => 1076],
+            'Negative of one digit'      => ['code' => -1],
+            'Negative of a country code' => ['code' => -76]
         ];
     }
 }

@@ -18,6 +18,11 @@ use ValueError;
  */
 enum NumericCode: string implements CountryCode
 {
+    /**
+     * Libya under its current name. It is the same case as <code>LIBYAN_ARAB_JAMAHIRIYA</code>.
+     */
+    public const NumericCode LIBYA = self::LIBYAN_ARAB_JAMAHIRIYA;
+
     case AFGHANISTAN = '004';
     case ALBANIA = '008';
     case ALGERIA = '012';
@@ -281,6 +286,20 @@ enum NumericCode: string implements CountryCode
     }
 
     /**
+     * Creates a NumericCode from its integer form, the one that {@see NumericCode::toInteger()} returns.
+     *
+     * @param int $code The numeric code without leading zeros (e.g. 76 for Brazil).
+     * @return NumericCode The created NumericCode.
+     * @throws ValueError If the integer matches no known numeric code.
+     */
+    public static function fromInteger(int $code): NumericCode
+    {
+        $template = '%03d';
+
+        return NumericCode::from(sprintf($template, $code));
+    }
+
+    /**
      * Creates a NumericCode from its string value, or null when the code is unknown.
      *
      * @param string $code The numeric code (e.g. '076').
@@ -289,6 +308,19 @@ enum NumericCode: string implements CountryCode
     public static function tryFromString(string $code): ?NumericCode
     {
         return NumericCode::tryFrom($code);
+    }
+
+    /**
+     * Creates a NumericCode from its integer form, or null when the integer is unknown.
+     *
+     * @param int $code The numeric code without leading zeros (e.g. 76 for Brazil).
+     * @return NumericCode|null The created NumericCode, or null when the integer matches nothing.
+     */
+    public static function tryFromInteger(int $code): ?NumericCode
+    {
+        $template = '%03d';
+
+        return NumericCode::tryFrom(sprintf($template, $code));
     }
 
     public function toAlpha2(): Alpha2Code

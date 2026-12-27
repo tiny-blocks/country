@@ -6,7 +6,9 @@ namespace TinyBlocks\Country;
 
 use JsonSerializable;
 use TinyBlocks\Country\Exceptions\InvalidCountryCode;
-use TinyBlocks\Country\Internal\CountryData;
+use TinyBlocks\Country\Internal\CommonCountryNames;
+use TinyBlocks\Country\Internal\CountryNames;
+use TinyBlocks\Country\Internal\SubdivisionCatalog;
 use TinyBlocks\Vo\ValueObject;
 use TinyBlocks\Vo\ValueObjectBehavior;
 
@@ -14,8 +16,12 @@ use TinyBlocks\Vo\ValueObjectBehavior;
  * Country identified by its ISO 3166-1 code.
  *
  * <p>A lazy handle that stores only the Alpha-2 code. The name, the Alpha-3 and numeric codes, the
- * IANA timezones, and the ISO 3166-2 subdivisions are all resolved on demand. Equality is by the
- * Alpha-2 code alone.</p>
+ * IANA timezones, and the ISO 3166-2 subdivisions are all resolved on demand.</p>
+ *
+ * <p>Two countries are equal when they are objects of the same class with the same Alpha-2 code. The
+ * properties that a subclass adds count too.</p>
+ *
+ * <p>A subclass adds methods, or properties with a default value. It cannot declare a constructor.</p>
  *
  * @see https://www.iso.org/iso-3166-country-codes.html
  */
@@ -52,7 +58,7 @@ class Country implements ValueObject, JsonSerializable
     {
         $resolved = match (strlen($code)) {
             self::ALPHA2_LENGTH => Alpha2Code::tryFrom($code),
-            self::ALPHA3_LENGTH => ctype_digit($code) ? NumericCode::tryFrom($code) : Alpha3Code::tryFrom($code),
+            self::ALPHA3_LENGTH => is_numeric($code) ? NumericCode::tryFrom($code) : Alpha3Code::tryFrom($code),
             default => null
         };
 
@@ -85,7 +91,7 @@ class Country implements ValueObject, JsonSerializable
      */
     public function name(): string
     {
-        return CountryData::nameOf(alpha2: $this->alpha2);
+        return CountryNames::nameOf(alpha2: $this->alpha2);
     }
 
     /**
@@ -129,19 +135,33 @@ class Country implements ValueObject, JsonSerializable
     }
 
     /**
+     * Returns the everyday name of the country.
+     *
+     * <p>It is the ISO short name, except where that one is formal or inverted, such as
+     * <code>Korea, Republic of</code>.</p>
+     *
+     * @return string The everyday English name (e.g. 'South Korea').
+     */
+    public function commonName(): string
+    {
+        return CommonCountryNames::nameOf(alpha2: $this->alpha2);
+    }
+
+    /**
      * Returns the country subdivisions.
      *
      * @return Subdivisions The ISO 3166-2 subdivisions, possibly empty.
      */
     public function subdivisions(): Subdivisions
     {
-        return CountryData::subdivisionsOf(alpha2: $this->alpha2);
+        return SubdivisionCatalog::forCountry(alpha2: $this->alpha2);
     }
 
     /**
      * Returns the country as a JSON string, the text the mapper writes for it as a property.
      *
-     * <p>A subclass that adds properties and wants them in the JSON overrides this method.</p>
+     * <p>A subclass that adds properties and wants them in the JSON overrides this method. The mapper does not
+     * call it, and writes all the properties of such a subclass.</p>
      *
      * @return string The Alpha-2 code (e.g. 'BR').
      */
