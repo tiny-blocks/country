@@ -43,6 +43,14 @@ test-file: ## Run tests for a specific file (usage: make test-file FILE=ClassNam
 review: ## Run lint and static analysis
 	@${DOCKER_RUN} composer review
 
+.PHONY: write-tables
+write-tables: ## Write the ISO 3166 tables from the published files
+	@${DOCKER_RUN} php scripts/iso-tables.php write
+
+.PHONY: compare-tables
+compare-tables: ## Compare the ISO 3166 tables with the published files
+	@${DOCKER_RUN} php scripts/iso-tables.php compare
+
 .PHONY: show-reports
 show-reports: ## Open coverage and mutation reports in the browser
 	@sensible-browser reports/coverage/coverage-html/index.html reports/coverage/mutation-report.html
@@ -73,6 +81,10 @@ help: ## Display this help message
 	@echo ""
 	@echo "$$(printf '$(GREEN)')Quality$$(printf '$(RESET)')"
 	@grep -E '^(review):.*?## .*$$' $(MAKEFILE_LIST) \
+		| awk 'BEGIN {FS = ":.*?## "}; {printf "$(YELLOW)%-25s$(RESET) %s\n", $$1, $$2}'
+	@echo ""
+	@echo "$$(printf '$(GREEN)')Tables$$(printf '$(RESET)')"
+	@grep -E '^(write-tables|compare-tables):.*?## .*$$' $(MAKEFILE_LIST) \
 		| awk 'BEGIN {FS = ":.*?## "}; {printf "$(YELLOW)%-25s$(RESET) %s\n", $$1, $$2}'
 	@echo ""
 	@echo "$$(printf '$(GREEN)')Reports$$(printf '$(RESET)')"

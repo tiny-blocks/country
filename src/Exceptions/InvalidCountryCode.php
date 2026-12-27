@@ -12,6 +12,6 @@ final class InvalidCountryCode extends DomainException
     {
         $template = 'Country code <%s> is invalid.';
 
-        parent::__construct(message: sprintf($template, $code));
+        parent::__construct(message: sprintf($template, addcslashes($code, "\0..\37\177..\377")));
     }
 }

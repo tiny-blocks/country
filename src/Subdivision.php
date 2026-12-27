@@ -6,7 +6,8 @@ namespace TinyBlocks\Country;
 
 use JsonSerializable;
 use TinyBlocks\Country\Exceptions\InvalidSubdivisionCode;
-use TinyBlocks\Country\Internal\SubdivisionData;
+use TinyBlocks\Country\Internal\SubdivisionCatalog;
+use TinyBlocks\Country\Internal\SubdivisionParents;
 use TinyBlocks\Mapper\Factory;
 use TinyBlocks\Vo\ValueObject;
 use TinyBlocks\Vo\ValueObjectBehavior;
@@ -37,7 +38,7 @@ final readonly class Subdivision implements ValueObject, JsonSerializable
      */
     public static function fromString(string $code): Subdivision
     {
-        if (!SubdivisionData::exists(code: $code)) {
+        if (!SubdivisionCatalog::exists(code: $code)) {
             throw new InvalidSubdivisionCode(code: $code);
         }
 
@@ -52,11 +53,7 @@ final readonly class Subdivision implements ValueObject, JsonSerializable
      */
     public static function tryFromString(string $code): ?Subdivision
     {
-        try {
-            return Subdivision::fromString(code: $code);
-        } catch (InvalidSubdivisionCode) {
-            return null;
-        }
+        return SubdivisionCatalog::exists(code: $code) ? new Subdivision(code: $code) : null;
     }
 
     /**
@@ -76,7 +73,19 @@ final readonly class Subdivision implements ValueObject, JsonSerializable
      */
     public function name(): string
     {
-        return SubdivisionData::nameOf(code: $this->code);
+        return SubdivisionCatalog::nameOf(code: $this->code);
+    }
+
+    /**
+     * Returns the subdivision that this one is part of.
+     *
+     * <p>It is the level directly above, which may have a parent of its own.</p>
+     *
+     * @return Subdivision|null The parent, or null when the subdivision is directly under the country.
+     */
+    public function parent(): ?Subdivision
+    {
+        return SubdivisionParents::parentOf(code: $this->code);
     }
 
     /**
@@ -96,18 +105,18 @@ final readonly class Subdivision implements ValueObject, JsonSerializable
      */
     public function category(): SubdivisionCategory
     {
-        return SubdivisionData::categoryOf(code: $this->code);
+        return SubdivisionCatalog::categoryOf(code: $this->code);
     }
 
     /**
      * Tells whether this subdivision belongs to the given country.
      *
      * @param Country $country The country to test ownership against.
-     * @return bool True when the subdivision's owning country equals the given country.
+     * @return bool True when the owning country and the given one have the same Alpha-2 code.
      */
     public function belongsTo(Country $country): bool
     {
-        return $this->country()->equals(other: $country);
+        return $this->countryCode() === $country->alpha2();
     }
 
     /**

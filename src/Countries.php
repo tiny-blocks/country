@@ -32,6 +32,24 @@ final class Countries extends Collection implements JsonSerializable
     }
 
     /**
+     * Returns the name of each country under its Alpha-2 code, as a select field needs them.
+     *
+     * <p>The elements must be countries, which a collection changed by <code>map</code> may not have.</p>
+     *
+     * @return array<string, string> The names, in the order of the collection (e.g. 'BR' => 'Brazil').
+     */
+    public function names(): array
+    {
+        $names = [];
+
+        foreach ($this->elements() as $country) {
+            $names[$country->alpha2()->value] = $country->name();
+        }
+
+        return $names;
+    }
+
+    /**
      * Returns the collection as the structure the mapper writes.
      *
      * @return array<int|string, mixed> The Alpha-2 codes, under the keys of the collection.

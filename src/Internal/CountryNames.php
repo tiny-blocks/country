@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace TinyBlocks\Country\Internal;
 
 use TinyBlocks\Country\Alpha2Code;
-use TinyBlocks\Country\Subdivisions;
 
-final class CountryData
+final class CountryNames
 {
     private const array NAMES = [
         'AD' => 'Andorra',
@@ -178,7 +177,7 @@ final class CountryData
         'NL' => 'Netherlands',
         'NO' => 'Norway',
         'NP' => 'Nepal',
-        'NR' => 'Nauru',
+        'NR' => 'Naoero',
         'NU' => 'Niue',
         'NZ' => 'New Zealand',
         'OM' => 'Oman',
@@ -245,7 +244,7 @@ final class CountryData
         'US' => 'United States',
         'UY' => 'Uruguay',
         'UZ' => 'Uzbekistan',
-        'VA' => 'Holy See (Vatican City State)',
+        'VA' => 'Holy See',
         'VC' => 'Saint Vincent and the Grenadines',
         'VE' => 'Venezuela, Bolivarian Republic of',
         'VG' => 'Virgin Islands, British',
@@ -268,10 +267,5 @@ final class CountryData
     public static function nameOf(Alpha2Code $alpha2): string
     {
         return self::NAMES[$alpha2->value];
-    }
-
-    public static function subdivisionsOf(Alpha2Code $alpha2): Subdivisions
-    {
-        return SubdivisionData::forCountry(alpha2: $alpha2);
     }
 }

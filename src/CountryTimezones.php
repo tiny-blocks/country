@@ -41,7 +41,9 @@ final readonly class CountryTimezones implements ValueObject, Countable, JsonSer
      */
     public static function from(Timezones $timezones): CountryTimezones
     {
-        return new CountryTimezones(default: ($timezones->all()[0] ?? Timezone::utc()), timezones: $timezones);
+        $default = (array_first($timezones->all()) ?? Timezone::utc());
+
+        return new CountryTimezones(default: $default, timezones: $timezones);
     }
 
     /**
@@ -100,15 +102,18 @@ final readonly class CountryTimezones implements ValueObject, Countable, JsonSer
     /**
      * Tells whether the given IANA identifier belongs to this country's timezones.
      *
-     * <p>A former name counts as its current one, so India contains <code>Asia/Calcutta</code>.</p>
+     * <p>A former name counts as its current one, so India contains <code>Asia/Calcutta</code>. It is the same when the
+     * list holds the former name.</p>
      *
      * @param string $iana The IANA timezone identifier to check (e.g. America/New_York).
      * @return bool True if the identifier belongs to this country, false otherwise.
      */
     public function contains(string $iana): bool
     {
-        return $this->timezones->contains(iana: $iana)
-            || $this->timezones->contains(iana: FormerTimezoneNames::currentNameOf(iana: $iana));
+        return array_any(
+            $this->timezones->all(),
+            static fn(Timezone $timezone): bool => FormerTimezoneNames::areAliases(iana: $iana, other: $timezone->value)
+        );
     }
 
     public function hashCode(): string
@@ -140,17 +145,26 @@ final readonly class CountryTimezones implements ValueObject, Countable, JsonSer
     /**
      * Finds a Timezone object by its IANA identifier.
      *
-     * <p>A former name finds its current one, so <code>Asia/Calcutta</code> returns <code>Asia/Kolkata</code>.</p>
+     * <p>A former name finds its current one, so <code>Asia/Calcutta</code> returns <code>Asia/Kolkata</code>. When the
+     * list holds the timezone only under a former name, that one is found.</p>
      *
      * @param string $iana The IANA timezone identifier to find (e.g. America/New_York).
      * @return Timezone The corresponding Timezone object if found, or UTC if not found.
      */
     public function findByIdentifierOrUtc(string $iana): Timezone
     {
-        $timezone = $this->timezones->findByIdentifier(iana: $iana);
+        $current = FormerTimezoneNames::currentNameOf(iana: $iana);
+        $timezones = $this->timezones->all();
 
-        return is_null($timezone)
-            ? $this->timezones->findByIdentifierOrUtc(iana: FormerTimezoneNames::currentNameOf(iana: $iana))
-            : $timezone;
+        return (array_find($timezones, static fn(Timezone $timezone): bool => $timezone->value === $iana)
+            ?? array_find($timezones, static fn(Timezone $timezone): bool => $timezone->value === $current)
+            ?? array_find(
+                $timezones,
+                static fn(Timezone $timezone): bool => FormerTimezoneNames::areAliases(
+                    iana: $iana,
+                    other: $timezone->value
+                )
+            )
+            ?? Timezone::utc());
     }
 }

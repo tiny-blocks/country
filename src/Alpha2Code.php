@@ -15,6 +15,11 @@ use ValueError;
  */
 enum Alpha2Code: string implements CountryCode
 {
+    /**
+     * Libya under its current name. It is the same case as <code>LIBYAN_ARAB_JAMAHIRIYA</code>.
+     */
+    public const Alpha2Code LIBYA = self::LIBYAN_ARAB_JAMAHIRIYA;
+
     case AFGHANISTAN = 'AF';
     case ALBANIA = 'AL';
     case ALGERIA = 'DZ';

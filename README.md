@@ -18,10 +18,12 @@
         - [Listing subdivisions](#listing-subdivisions)
         - [Creating a subdivision](#creating-a-subdivision)
         - [Reading a subdivision](#reading-a-subdivision)
+        - [parent](#parent)
         - [belongsTo](#belongsto)
         - [category](#category)
     + [Countries](#countries)
         - [all](#all)
+        - [names](#names)
     + [Timezones](#timezones)
         - [Listing timezones](#listing-timezones)
         - [Creating a list of timezones](#creating-a-list-of-timezones)
@@ -44,7 +46,8 @@ of [ISO 3166-2](https://www.iso.org/glossary-for-iso-3166.html), such as states 
 from its Alpha-2, Alpha-3, or numeric code and gives its name, its other codes, its
 [IANA timezones](https://www.iana.org/time-zones), and its subdivisions.
 
-Names are the English short names, which for a few countries are shorter than the ISO text, such as `United States`.
+Names are the English short names, which for a few countries are shorter than the ISO text, such as `United States`. The
+data comes from [iso-codes](https://salsa.debian.org/iso-codes-team/iso-codes) 4.20.1, with a few names corrected.
 
 ## Installation
 
@@ -112,12 +115,13 @@ Country::tryFromString(code: 'br'); # null
 
 #### Accessors
 
-| Method    | Returns                             | For Brazil                                  |
-|-----------|-------------------------------------|---------------------------------------------|
-| `name`    | The English short name.             | `Brazil`                                    |
-| `alpha2`  | The `Alpha2Code`, of two letters.   | `Alpha2Code::BRAZIL`, with the value `BR`   |
-| `alpha3`  | The `Alpha3Code`, of three letters. | `Alpha3Code::BRAZIL`, with the value `BRA`  |
-| `numeric` | The `NumericCode`, of three digits. | `NumericCode::BRAZIL`, with the value `076` |
+| Method       | Returns                             | For South Korea                                  |
+|--------------|-------------------------------------|--------------------------------------------------|
+| `name`       | The English short name.             | `Korea, Republic of`                             |
+| `alpha2`     | The `Alpha2Code`, of two letters.   | `Alpha2Code::SOUTH_KOREA`, with the value `KR`   |
+| `alpha3`     | The `Alpha3Code`, of three letters. | `Alpha3Code::SOUTH_KOREA`, with the value `KOR`  |
+| `numeric`    | The `NumericCode`, of three digits. | `NumericCode::SOUTH_KOREA`, with the value `410` |
+| `commonName` | The everyday English name.          | `South Korea`                                    |
 
 [subdivisions](#listing-subdivisions) and [timezones](#listing-timezones) have their own topics.
 
@@ -135,7 +139,13 @@ Alpha2Code::fromString(code: 'BR')->name; # BRAZIL
 Alpha2Code::tryFromString(code: 'BRA');   # null
 ```
 
-Raises `ValueError`, a native exception of PHP, when `fromString` receives a text that is not a code of that kind.
+`NumericCode` also has `fromInteger` and `tryFromInteger`, for a code stored as an integer.
+
+```php
+NumericCode::fromInteger(code: 76)->name; # BRAZIL
+```
+
+Raises `ValueError`, a native exception of PHP, when `fromString` or `fromInteger` receives an unknown code.
 
 #### Converting a code
 
@@ -183,9 +193,20 @@ Raises `InvalidSubdivisionCode` when `fromString` receives an unknown code.
 |---------------|-----------------------------------|------------------------------|
 | `code`        | The ISO 3166-2 code.              | `BR-SP`                      |
 | `name`        | The name.                         | `São Paulo`                  |
+| `parent`      | The [parent](#parent).            | `null`                       |
 | `category`    | The [category](#category).        | `SubdivisionCategory::STATE` |
 | `country`     | The `Country` it belongs to.      | Brazil                       |
 | `countryCode` | The `Alpha2Code` of that country. | `Alpha2Code::BRAZIL`         |
+
+#### parent
+
+Returns the subdivision directly above, such as the region of a province, or `null` when it is directly under the
+country.
+
+```php
+Subdivision::fromString(code: 'IT-MI')->parent()?->name(); # Lombardia
+Subdivision::fromString(code: 'IT-25')->parent();          # null
+```
 
 #### belongsTo
 
@@ -215,6 +236,16 @@ Returns every country, in a [collection](https://github.com/tiny-blocks/collecti
 ```php
 $isJapan = static fn(Country $country): bool => $country->name() === 'Japan';
 Countries::all()->findBy($isJapan)->alpha2()->value; # JP
+```
+
+#### names
+
+Returns the names under their codes, in the order of the collection. Use it to fill a select field. `Subdivisions` has
+it too.
+
+```php
+Countries::all()->slice(offset: 0, length: 2)->names();            # ['AF' => 'Afghanistan', 'AL' => 'Albania']
+Country::fromString(code: 'BR')->subdivisions()->names()['BR-SP']; # São Paulo
 ```
 
 ### Timezones
@@ -330,8 +361,8 @@ json_encode(['country' => Country::fromString(code: 'AD')]); # {"country":"AD"}
 A collection that was filtered or sorted keeps its keys and may become an object. When the reader expects a list, call
 its `toJson` with `TinyBlocks\Collection\KeyPreservation::DISCARD`.
 
-A class that extends `Country` and adds properties is also written as the Alpha-2 code, unless it overrides
-`jsonSerialize`.
+`json_encode` also writes a class that extends `Country` as the Alpha-2 code, unless it overrides `jsonSerialize`. The
+mapper, and a `Countries` that holds it, write all its properties.
 
 #### Mapper
 

@@ -272,6 +272,48 @@ final class CountryTest extends TestCase
         self::assertTrue($areEqual);
     }
 
+    #[DataProvider('commonNameDataProvider')]
+    public function testCommonNameWhenCountryIsReadThenIsTheEverydayOne(Alpha2Code $alpha2, string $expected): void
+    {
+        /** @Given a Country created from an Alpha-2 code */
+        $country = Country::from(code: $alpha2);
+
+        /** @When reading its common name */
+        $commonName = $country->commonName();
+
+        /** @Then it is the name people use every day */
+        self::assertSame($expected, $commonName);
+    }
+
+    public function testCommonNameWhenEveryCountryIsReadThenNoneIsInverted(): void
+    {
+        /** @Given the collection of every country */
+        $countries = Countries::all();
+
+        /** @When keeping the countries whose common name has a comma */
+        $withComma = $countries->filter(
+            static fn(Country $country): bool => str_contains($country->commonName(), ',')
+        );
+
+        /** @Then only the two names that are lists of islands have it */
+        self::assertSame(['BQ', 'SH'], array_keys($withComma->names()));
+    }
+
+    #[DataProvider('unprintableCodeDataProvider')]
+    public function testFromStringWhenCodeIsUnprintableThenMessageEscapesIt(string $code, string $expected): void
+    {
+        /** @Given a text with bytes that are not printable ASCII */
+
+        /** @Then an InvalidCountryCode exception is thrown */
+        $this->expectException(InvalidCountryCode::class);
+
+        /** @And the message shows each of those bytes as an escape */
+        $this->expectExceptionMessage($expected);
+
+        /** @When creating a Country from the text */
+        Country::fromString(code: $code);
+    }
+
     public function testSubdivisionsWhenCountryHasThemThenKeysAreSequential(): void
     {
         /** @Given a Country that is not the first one in the data */
@@ -305,17 +347,70 @@ final class CountryTest extends TestCase
         self::assertSame(5046, $total);
     }
 
+    public static function commonNameDataProvider(): array
+    {
+        return [
+            'Iran'                             => ['alpha2' => Alpha2Code::IRAN, 'expected' => 'Iran'],
+            'Laos'                             => ['alpha2' => Alpha2Code::LAOS, 'expected' => 'Laos'],
+            'Nauru'                            => ['alpha2' => Alpha2Code::NAURU, 'expected' => 'Nauru'],
+            'Syria'                            => [
+                'alpha2'   => Alpha2Code::SYRIAN_ARAB_REPUBLIC,
+                'expected' => 'Syria'
+            ],
+            'Brunei'                           => ['alpha2' => Alpha2Code::BRUNEI_DARUSSALAM, 'expected' => 'Brunei'],
+            'Russia'                           => ['alpha2' => Alpha2Code::RUSSIA, 'expected' => 'Russia'],
+            'Taiwan'                           => ['alpha2' => Alpha2Code::TAIWAN, 'expected' => 'Taiwan'],
+            'Bolivia'                          => ['alpha2' => Alpha2Code::BOLIVIA, 'expected' => 'Bolivia'],
+            'Moldova'                          => ['alpha2' => Alpha2Code::MOLDOVA, 'expected' => 'Moldova'],
+            'Vietnam'                          => ['alpha2' => Alpha2Code::VIETNAM, 'expected' => 'Vietnam'],
+            'Tanzania'                         => ['alpha2' => Alpha2Code::TANZANIA, 'expected' => 'Tanzania'],
+            'Palestine'                        => ['alpha2' => Alpha2Code::PALESTINE, 'expected' => 'Palestine'],
+            'Venezuela'                        => ['alpha2' => Alpha2Code::VENEZUELA, 'expected' => 'Venezuela'],
+            'Micronesia'                       => ['alpha2' => Alpha2Code::MICRONESIA, 'expected' => 'Micronesia'],
+            'North Korea'                      => ['alpha2' => Alpha2Code::NORTH_KOREA, 'expected' => 'North Korea'],
+            'South Korea'                      => ['alpha2' => Alpha2Code::SOUTH_KOREA, 'expected' => 'South Korea'],
+            'U.S. Virgin Islands'              => [
+                'alpha2'   => Alpha2Code::VIRGIN_ISLANDS_US,
+                'expected' => 'U.S. Virgin Islands'
+            ],
+            'British Virgin Islands'           => [
+                'alpha2'   => Alpha2Code::VIRGIN_ISLANDS_BRITISH,
+                'expected' => 'British Virgin Islands'
+            ],
+            'Short name that is the common'    => ['alpha2' => Alpha2Code::BRAZIL, 'expected' => 'Brazil'],
+            'Democratic Republic of the Congo' => [
+                'alpha2'   => Alpha2Code::DEMOCRATIC_REPUBLIC_OF_THE_CONGO,
+                'expected' => 'Democratic Republic of the Congo'
+            ]
+        ];
+    }
+
     public static function isoShortNameDataProvider(): array
     {
         return [
             'Brazil'         => ['alpha2' => Alpha2Code::BRAZIL, 'expectedName' => 'Brazil'],
+            'Nauru'          => ['alpha2' => Alpha2Code::NAURU, 'expectedName' => 'Naoero'],
             'Andorra'        => ['alpha2' => Alpha2Code::ANDORRA, 'expectedName' => 'Andorra'],
+            'Holy See'       => ['alpha2' => Alpha2Code::HOLY_SEE, 'expectedName' => 'Holy See'],
             'United Kingdom' => [
                 'alpha2'       => Alpha2Code::UNITED_KINGDOM_OF_GREAT_BRITAIN_AND_NORTHERN_IRELAND,
                 'expectedName' => 'United Kingdom'
             ],
             'United States'  => ['alpha2' => Alpha2Code::UNITED_STATES_OF_AMERICA, 'expectedName' => 'United States'],
             'South Korea'    => ['alpha2' => Alpha2Code::SOUTH_KOREA, 'expectedName' => 'Korea, Republic of']
+        ];
+    }
+
+    public static function unprintableCodeDataProvider(): array
+    {
+        return [
+            'Line break'       => ['code' => "BR\r\nERROR", 'expected' => 'Country code <BR\r\nERROR> is invalid.'],
+            'First control'    => ['code' => "BR\0", 'expected' => 'Country code <BR\000> is invalid.'],
+            'Last control'     => ['code' => "BR\x1F", 'expected' => 'Country code <BR\037> is invalid.'],
+            'Delete'           => ['code' => "BR\x7F", 'expected' => 'Country code <BR\177> is invalid.'],
+            'Zero width space' => ['code' => "BR\u{200B}", 'expected' => 'Country code <BR\342\200\213> is invalid.'],
+            'Invalid UTF-8'    => ['code' => "\xFF", 'expected' => 'Country code <\377> is invalid.'],
+            'Printable limits' => ['code' => ' BR~', 'expected' => 'Country code < BR~> is invalid.']
         ];
     }
 
