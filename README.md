@@ -358,10 +358,16 @@ json_encode(['country' => Country::fromString(code: 'AD')]); # {"country":"AD"}
 | `Countries`, `Subdivisions` | `["AD-02","AD-03","AD-04"]`                                                 |
 | `CountryTimezones`          | `{"default":"Europe/Andorra","timezones":{"timezones":["Europe/Andorra"]}}` |
 
+Each value of the table also has `toJson`, which returns the same JSON as text.
+
+```php
+Country::fromString(code: 'AD')->toJson(); # "AD"
+```
+
 A collection that was filtered or sorted keeps its keys and may become an object. When the reader expects a list, call
 its `toJson` with `TinyBlocks\Collection\KeyPreservation::DISCARD`.
 
-`json_encode` also writes a class that extends `Country` as the Alpha-2 code, unless it overrides `jsonSerialize`. The
+`json_encode` also writes a class that extends `Country` as the Alpha-2 code, unless it overrides `toJson`. The
 mapper, and a `Countries` that holds it, write all its properties.
 
 #### Mapper

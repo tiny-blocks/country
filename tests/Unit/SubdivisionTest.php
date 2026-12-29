@@ -191,6 +191,9 @@ final class SubdivisionTest extends TestCase
 
         /** @Then it is the ISO 3166-2 code */
         self::assertSame('"BR-SP"', $json);
+
+        /** @And toJson gives the same text */
+        self::assertSame($json, $subdivision->toJson());
     }
 
     #[DataProvider('incompleteCodeDataProvider')]

@@ -6,6 +6,7 @@ namespace TinyBlocks\Country;
 
 use JsonSerializable;
 use TinyBlocks\Collection\Collection;
+use TinyBlocks\Country\Internal\JsonBehavior;
 use TinyBlocks\Mapper\ElementType;
 
 /**
@@ -16,6 +17,8 @@ use TinyBlocks\Mapper\ElementType;
 #[ElementType(type: Subdivision::class)]
 final class Subdivisions extends Collection implements JsonSerializable
 {
+    use JsonBehavior;
+
     /**
      * Returns the name of each subdivision under its ISO 3166-2 code, as a select field needs them.
      *
@@ -32,15 +35,5 @@ final class Subdivisions extends Collection implements JsonSerializable
         }
 
         return $names;
-    }
-
-    /**
-     * Returns the collection as the structure the mapper writes.
-     *
-     * @return array<int|string, mixed> The ISO 3166-2 codes, under the keys of the collection.
-     */
-    public function jsonSerialize(): array
-    {
-        return $this->toArray();
     }
 }

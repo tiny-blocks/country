@@ -6,6 +6,7 @@ namespace TinyBlocks\Country;
 
 use JsonSerializable;
 use TinyBlocks\Country\Exceptions\InvalidSubdivisionCode;
+use TinyBlocks\Country\Internal\JsonBehavior;
 use TinyBlocks\Country\Internal\SubdivisionCatalog;
 use TinyBlocks\Country\Internal\SubdivisionParents;
 use TinyBlocks\Mapper\Factory;
@@ -23,6 +24,7 @@ use TinyBlocks\Vo\ValueObjectBehavior;
 #[Factory(method: 'fromString')]
 final readonly class Subdivision implements ValueObject, JsonSerializable
 {
+    use JsonBehavior;
     use ValueObjectBehavior;
 
     private function __construct(private string $code)
@@ -89,6 +91,18 @@ final readonly class Subdivision implements ValueObject, JsonSerializable
     }
 
     /**
+     * Returns the Subdivision as JSON, the form <code>json_encode</code> and the mapper write.
+     *
+     * @return string The ISO 3166-2 code, quotes included (e.g. '"BR-SP"').
+     */
+    public function toJson(): string
+    {
+        $template = '"%s"';
+
+        return sprintf($template, $this->code);
+    }
+
+    /**
      * Returns the country this subdivision belongs to.
      *
      * @return Country The owning country, derived from the code prefix.
@@ -129,15 +143,5 @@ final readonly class Subdivision implements ValueObject, JsonSerializable
         [$prefix] = explode('-', $this->code);
 
         return Alpha2Code::from($prefix);
-    }
-
-    /**
-     * Returns the subdivision as a JSON string, the text the mapper writes for it as a property.
-     *
-     * @return string The ISO 3166-2 code (e.g. 'BR-SP').
-     */
-    public function jsonSerialize(): string
-    {
-        return $this->code;
     }
 }
