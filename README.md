@@ -2,8 +2,6 @@
 
 [![License](https://img.shields.io/badge/license-MIT-green)](https://github.com/tiny-blocks/country/blob/main/LICENSE)
 
-Documentation: [tiny-blocks.github.io/country](https://tiny-blocks.github.io/country/)
-
 * [Overview](#overview)
 * [Installation](#installation)
 * [How to use](#how-to-use)
@@ -50,6 +48,8 @@ from its Alpha-2, Alpha-3, or numeric code and gives its name, its other codes, 
 
 Names are the English short names, which for a few countries are shorter than the ISO text, such as `United States`. The
 data comes from [iso-codes](https://salsa.debian.org/iso-codes-team/iso-codes) 4.20.1, with a few names corrected.
+
+Documentation: [tiny-blocks.github.io/country](https://tiny-blocks.github.io/country/)
 
 ## Installation
 
