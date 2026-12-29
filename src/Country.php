@@ -8,6 +8,7 @@ use JsonSerializable;
 use TinyBlocks\Country\Exceptions\InvalidCountryCode;
 use TinyBlocks\Country\Internal\CommonCountryNames;
 use TinyBlocks\Country\Internal\CountryNames;
+use TinyBlocks\Country\Internal\JsonBehavior;
 use TinyBlocks\Country\Internal\SubdivisionCatalog;
 use TinyBlocks\Vo\ValueObject;
 use TinyBlocks\Vo\ValueObjectBehavior;
@@ -27,6 +28,7 @@ use TinyBlocks\Vo\ValueObjectBehavior;
  */
 class Country implements ValueObject, JsonSerializable
 {
+    use JsonBehavior;
     use ValueObjectBehavior;
 
     private const int ALPHA2_LENGTH = 2;
@@ -115,6 +117,21 @@ class Country implements ValueObject, JsonSerializable
     }
 
     /**
+     * Returns the Country as JSON, the form <code>json_encode</code> and the mapper write.
+     *
+     * <p>A subclass that adds properties and wants them in the JSON overrides this method. The mapper does not
+     * call it, and writes all the properties of such a subclass.</p>
+     *
+     * @return string The Alpha-2 code, quotes included (e.g. '"BR"').
+     */
+    public function toJson(): string
+    {
+        $template = '"%s"';
+
+        return sprintf($template, $this->alpha2->value);
+    }
+
+    /**
      * Returns the numeric code.
      *
      * @return NumericCode The numeric code.
@@ -155,18 +172,5 @@ class Country implements ValueObject, JsonSerializable
     public function subdivisions(): Subdivisions
     {
         return SubdivisionCatalog::forCountry(alpha2: $this->alpha2);
-    }
-
-    /**
-     * Returns the country as a JSON string, the text the mapper writes for it as a property.
-     *
-     * <p>A subclass that adds properties and wants them in the JSON overrides this method. The mapper does not
-     * call it, and writes all the properties of such a subclass.</p>
-     *
-     * @return string The Alpha-2 code (e.g. 'BR').
-     */
-    public function jsonSerialize(): mixed
-    {
-        return $this->alpha2->value;
     }
 }

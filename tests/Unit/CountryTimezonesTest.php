@@ -269,6 +269,9 @@ final class CountryTimezonesTest extends TestCase
 
         /** @Then it has the default and every identifier */
         self::assertSame($expected, $json);
+
+        /** @And toJson gives the text of json_encode */
+        self::assertSame(json_encode($timezones), $timezones->toJson());
     }
 
     public function testDefaultWhenTimezonesCameUnderTextKeysThenIsTheFirstOne(): void

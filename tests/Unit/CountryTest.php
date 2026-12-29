@@ -216,6 +216,9 @@ final class CountryTest extends TestCase
 
         /** @Then it is the Alpha-2 code */
         self::assertSame('"BR"', $json);
+
+        /** @And toJson gives the same text */
+        self::assertSame($json, $country->toJson());
     }
 
     public function testEqualsWhenDifferentCodeThenCountriesDiffer(): void

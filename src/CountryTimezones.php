@@ -9,6 +9,7 @@ use DateTimeZone;
 use JsonSerializable;
 use TinyBlocks\Collection\Collection;
 use TinyBlocks\Country\Internal\FormerTimezoneNames;
+use TinyBlocks\Country\Internal\JsonBehavior;
 use TinyBlocks\Mapper\Factory;
 use TinyBlocks\Time\Timezone;
 use TinyBlocks\Time\Timezones;
@@ -26,6 +27,8 @@ use TinyBlocks\Vo\ValueObject;
 #[Factory(method: 'from')]
 final readonly class CountryTimezones implements ValueObject, Countable, JsonSerializable
 {
+    use JsonBehavior;
+
     private function __construct(private Timezone $default, private Timezones $timezones)
     {
     }
@@ -85,6 +88,19 @@ final readonly class CountryTimezones implements ValueObject, Countable, JsonSer
     }
 
     /**
+     * Returns the CountryTimezones as JSON, the form <code>json_encode</code> and the mapper write.
+     *
+     * @return string The first identifier under the key <code>default</code>, and all of them under
+     *                <code>timezones</code>.
+     */
+    public function toJson(): string
+    {
+        $timezones = ['timezones' => $this->toStrings()];
+
+        return json_encode(['default' => $this->default->value, 'timezones' => $timezones], JSON_THROW_ON_ERROR);
+    }
+
+    /**
      * Returns the first Timezone of the list.
      *
      * <p>It is not the main timezone of the country. When the country has more than one, the first is often a remote
@@ -129,17 +145,6 @@ final readonly class CountryTimezones implements ValueObject, Countable, JsonSer
     public function toStrings(): array
     {
         return $this->timezones->toStrings();
-    }
-
-    /**
-     * Returns the timezones as the structure the mapper writes.
-     *
-     * @return array{default: string, timezones: array{timezones: list<string>}} The first identifier under the key
-     *     <code>default</code>, and all of them under <code>timezones</code>.
-     */
-    public function jsonSerialize(): array
-    {
-        return ['default' => $this->default->value, 'timezones' => $this->timezones->jsonSerialize()];
     }
 
     /**
