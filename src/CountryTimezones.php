@@ -95,9 +95,9 @@ final readonly class CountryTimezones implements ValueObject, Countable, JsonSer
      */
     public function toJson(): string
     {
-        $timezones = ['timezones' => $this->toStrings()];
+        $template = '{"default":%s,"timezones":%s}';
 
-        return json_encode(['default' => $this->default->value, 'timezones' => $timezones], JSON_THROW_ON_ERROR);
+        return sprintf($template, $this->default->toJson(), $this->timezones->toJson());
     }
 
     /**
