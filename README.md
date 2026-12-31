@@ -5,51 +5,30 @@
 * [Overview](#overview)
 * [Installation](#installation)
 * [How to use](#how-to-use)
-    + [Creating](#creating)
-        - [from](#from)
-        - [fromString](#fromstring)
-        - [tryFromString](#tryfromstring)
-    + [Reading](#reading)
-        - [Accessors](#accessors)
-    + [Country codes](#country-codes)
-        - [Creating a code](#creating-a-code)
-        - [Converting a code](#converting-a-code)
+    + [Country](#country-1)
+    + [Subdivision](#subdivision)
+    + [SubdivisionCategory](#subdivisioncategory-1)
     + [Subdivisions](#subdivisions)
-        - [Listing subdivisions](#listing-subdivisions)
-        - [Creating a subdivision](#creating-a-subdivision)
-        - [Reading a subdivision](#reading-a-subdivision)
-        - [parent](#parent)
-        - [belongsTo](#belongsto)
-        - [category](#category)
     + [Countries](#countries)
-        - [all](#all)
-        - [names](#names)
-    + [Timezones](#timezones)
-        - [Listing timezones](#listing-timezones)
-        - [Creating a list of timezones](#creating-a-list-of-timezones)
-        - [default](#default)
-        - [contains](#contains)
-        - [findByIdentifierOrUtc](#findbyidentifierorutc)
-    + [Comparing](#comparing)
-        - [equals](#equals)
-        - [hashCode](#hashcode)
-    + [Converting](#converting)
-        - [JSON](#json)
-        - [Mapper](#mapper)
+    + [CountryTimezones](#countrytimezones-1)
+    + [CountryCode](#countrycode)
+    + [Alpha2Code](#alpha2code)
+    + [Alpha3Code](#alpha3code)
+    + [NumericCode](#numericcode)
+* [FAQ](#faq)
 * [License](#license)
 * [Contributing](#contributing)
 
 ## Overview
 
-Value objects for the countries of [ISO 3166-1](https://www.iso.org/iso-3166-country-codes.html) and their subdivisions
-of [ISO 3166-2](https://www.iso.org/glossary-for-iso-3166.html), such as states and provinces. A `Country` is created
-from its Alpha-2, Alpha-3, or numeric code and gives its name, its other codes, its
+[Country](https://tiny-blocks.github.io/country/) gives value objects for the countries of
+[ISO 3166-1](https://www.iso.org/iso-3166-country-codes.html) and their subdivisions of
+[ISO 3166-2](https://www.iso.org/glossary-for-iso-3166.html), such as states and provinces. A `Country` is created from
+its Alpha-2, Alpha-3, or numeric code and gives its name, its other codes, its
 [IANA timezones](https://www.iana.org/time-zones), and its subdivisions.
 
 Names are the English short names, which for a few countries are shorter than the ISO text, such as `United States`. The
 data comes from [iso-codes](https://salsa.debian.org/iso-codes-team/iso-codes) 4.20.1, with a few names corrected.
-
-Documentation: [tiny-blocks.github.io/country](https://tiny-blocks.github.io/country/)
 
 ## Installation
 
@@ -82,19 +61,24 @@ Subdivision::fromString(code: 'BR-SP')->name();                   # São Paulo
 Countries::all()->count();                                        # 249
 ```
 
-The short examples below use the same imports.
+The short examples below use the classes of the same namespace, `TinyBlocks\Country`.
 
-### Creating
+The exceptions are in `TinyBlocks\Country\Exceptions`.
 
-#### from
+### Country
 
-Creates a country from a case of `Alpha2Code`, `Alpha3Code`, or `NumericCode`.
+A country of ISO 3166-1. It can be extended by a class that adds methods, or properties with a default value. That class
+cannot declare a constructor.
+
+#### Country::from
+
+Creates a country from a case of [Alpha2Code](#alpha2code), [Alpha3Code](#alpha3code), or [NumericCode](#numericcode).
 
 ```php
 Country::from(code: Alpha2Code::JAPAN)->name(); # Japan
 ```
 
-#### fromString
+#### Country::fromString
 
 Creates a country from the text of any of the three codes. Letters are accepted in upper case only.
 
@@ -103,227 +87,83 @@ Country::fromString(code: 'USA')->name(); # United States
 Country::fromString(code: '076')->name(); # Brazil
 ```
 
-Raises `TinyBlocks\Country\Exceptions\InvalidCountryCode` when the text matches no code.
+Raises `InvalidCountryCode` when the text matches no code.
 
-#### tryFromString
+#### Country::tryFromString
 
-Does the same as [fromString](#fromstring), and returns `null` when the text matches no code. Use it to validate input.
+Does the same as [Country::fromString](#countryfromstring), and returns `null` when the text matches no code. Use it to
+validate input.
 
 ```php
 Country::tryFromString(code: 'br'); # null
 ```
 
-### Reading
+#### Country::name
 
-#### Accessors
-
-| Method       | Returns                             | For South Korea                                  |
-|--------------|-------------------------------------|--------------------------------------------------|
-| `name`       | The English short name.             | `Korea, Republic of`                             |
-| `alpha2`     | The `Alpha2Code`, of two letters.   | `Alpha2Code::SOUTH_KOREA`, with the value `KR`   |
-| `alpha3`     | The `Alpha3Code`, of three letters. | `Alpha3Code::SOUTH_KOREA`, with the value `KOR`  |
-| `numeric`    | The `NumericCode`, of three digits. | `NumericCode::SOUTH_KOREA`, with the value `410` |
-| `commonName` | The everyday English name.          | `South Korea`                                    |
-
-[subdivisions](#listing-subdivisions) and [timezones](#listing-timezones) have their own topics.
-
-### Country codes
-
-`Alpha2Code`, `Alpha3Code`, and `NumericCode` are enums with one case per country, named the same in the three. All
-implement `CountryCode`, so a method can accept any of them.
-
-#### Creating a code
-
-Each enum has `fromString`, and `tryFromString`, which returns `null` when the text is not a code of that kind.
+Returns the English short name.
 
 ```php
-Alpha2Code::fromString(code: 'BR')->name; # BRAZIL
-Alpha2Code::tryFromString(code: 'BRA');   # null
+Country::fromString(code: 'KR')->name(); # Korea, Republic of
 ```
 
-`NumericCode` also has `fromInteger` and `tryFromInteger`, for a code stored as an integer.
+#### Country::commonName
+
+Returns the everyday English name. It differs from [Country::name](#countryname) only where that one is formal or
+inverted.
 
 ```php
-NumericCode::fromInteger(code: 76)->name; # BRAZIL
+Country::fromString(code: 'KR')->commonName(); # South Korea
 ```
 
-Raises `ValueError`, a native exception of PHP, when `fromString` or `fromInteger` receives an unknown code.
+#### Country::alpha2
 
-#### Converting a code
-
-Every code converts to the other two kinds and to text.
+Returns the code of two letters, as an [Alpha2Code](#alpha2code).
 
 ```php
-Alpha2Code::BRAZIL->toAlpha3()->toString();   # BRA
-Alpha2Code::BRAZIL->toNumeric()->toString();  # 076
-Alpha2Code::BRAZIL->toNumeric()->toInteger(); # 76
+Country::fromString(code: 'KR')->alpha2();        # Alpha2Code::SOUTH_KOREA
+Country::fromString(code: 'KR')->alpha2()->value; # KR
 ```
 
-| Method                              | Returns                                                     |
-|-------------------------------------|-------------------------------------------------------------|
-| `toAlpha2`, `toAlpha3`, `toNumeric` | The code of the same country in that kind.                  |
-| `toString`                          | The code as text. The numeric code keeps its leading zeros. |
-| `toInteger`, only in `NumericCode`  | The code as an integer, without leading zeros.              |
+#### Country::alpha3
 
-### Subdivisions
+Returns the code of three letters, as an [Alpha3Code](#alpha3code).
 
-#### Listing subdivisions
+```php
+Country::fromString(code: 'KR')->alpha3();        # Alpha3Code::SOUTH_KOREA
+Country::fromString(code: 'KR')->alpha3()->value; # KOR
+```
 
-`subdivisions` returns the subdivisions of a country, in the order of their codes. It is empty for the territories that
-have none. The result is a [collection](https://github.com/tiny-blocks/collection), with its methods to filter, map, and
-sort.
+#### Country::numeric
+
+Returns the code of three digits, as a [NumericCode](#numericcode).
+
+```php
+Country::fromString(code: 'KR')->numeric();        # NumericCode::SOUTH_KOREA
+Country::fromString(code: 'KR')->numeric()->value; # 410
+```
+
+#### Country::subdivisions
+
+Returns the [Subdivisions](#subdivisions) of the country, in the order of their codes. It is empty for the territories
+that have none.
 
 ```php
 Country::fromString(code: 'BR')->subdivisions()->first()->name(); # Acre
 Country::fromString(code: 'AW')->subdivisions()->isEmpty();       # true
 ```
 
-#### Creating a subdivision
+#### Country::timezones
 
-`Subdivision` has `fromString`, and `tryFromString`, which returns `null` when the code is unknown.
-
-```php
-Subdivision::fromString(code: 'BR-SP')->name(); # São Paulo
-Subdivision::tryFromString(code: 'BR-XX');      # null
-```
-
-Raises `InvalidSubdivisionCode` when `fromString` receives an unknown code.
-
-#### Reading a subdivision
-
-| Method        | Returns                           | For `BR-SP`                  |
-|---------------|-----------------------------------|------------------------------|
-| `code`        | The ISO 3166-2 code.              | `BR-SP`                      |
-| `name`        | The name.                         | `São Paulo`                  |
-| `parent`      | The [parent](#parent).            | `null`                       |
-| `category`    | The [category](#category).        | `SubdivisionCategory::STATE` |
-| `country`     | The `Country` it belongs to.      | Brazil                       |
-| `countryCode` | The `Alpha2Code` of that country. | `Alpha2Code::BRAZIL`         |
-
-#### parent
-
-Returns the subdivision directly above, such as the region of a province, or `null` when it is directly under the
-country.
-
-```php
-Subdivision::fromString(code: 'IT-MI')->parent()?->name(); # Lombardia
-Subdivision::fromString(code: 'IT-25')->parent();          # null
-```
-
-#### belongsTo
-
-Tells whether the subdivision belongs to a country. Use it to check an address.
-
-```php
-$brazil = Country::from(code: Alpha2Code::BRAZIL);
-Subdivision::fromString(code: 'BR-SP')->belongsTo(country: $brazil); # true
-```
-
-#### category
-
-Returns a `SubdivisionCategory`, an enum of the types that ISO publishes. `isState`, `isRegion`, and `isDistrict` test
-three of them, and only match that exact type. An `Autonomous region`, for example, is not a region.
-
-```php
-Subdivision::fromString(code: 'BR-SP')->category()->value;     # State
-Subdivision::fromString(code: 'BR-SP')->category()->isState(); # true
-```
-
-### Countries
-
-#### all
-
-Returns every country, in a [collection](https://github.com/tiny-blocks/collection).
-
-```php
-$isJapan = static fn(Country $country): bool => $country->name() === 'Japan';
-Countries::all()->findBy($isJapan)->alpha2()->value; # JP
-```
-
-#### names
-
-Returns the names under their codes, in the order of the collection. Use it to fill a select field. `Subdivisions` has
-it too.
-
-```php
-Countries::all()->slice(offset: 0, length: 2)->names();            # ['AF' => 'Afghanistan', 'AL' => 'Albania']
-Country::fromString(code: 'BR')->subdivisions()->names()['BR-SP']; # São Paulo
-```
-
-### Timezones
-
-#### Listing timezones
-
-`timezones` returns a `CountryTimezones`, with the IANA timezones of the country in alphabetical order. They come from
+Returns the timezones of the country in alphabetical order, as a [CountryTimezones](#countrytimezones-1). They come from
 the timezone database of PHP.
 
 ```php
 Country::fromString(code: 'PT')->timezones()->toStrings(); # ['Atlantic/Azores', 'Atlantic/Madeira', 'Europe/Lisbon']
 ```
 
-| Method      | Returns                                                                           |
-|-------------|-----------------------------------------------------------------------------------|
-| `all`       | A list of `Timezone`, of [tiny-blocks/time](https://github.com/tiny-blocks/time). |
-| `count`     | The number of timezones.                                                          |
-| `toStrings` | A list of names.                                                                  |
+#### Country::equals
 
-#### Creating a list of timezones
-
-`CountryTimezones::fromAlpha2` creates the list of `timezones` from an `Alpha2Code`. `CountryTimezones::from` creates
-one from the `Timezones` that you give, in that order. It does not check that they belong to one country.
-
-```php
-<?php
-
-declare(strict_types=1);
-
-use TinyBlocks\Country\Alpha2Code;
-use TinyBlocks\Country\CountryTimezones;
-use TinyBlocks\Time\Timezones;
-
-CountryTimezones::fromAlpha2(alpha2: Alpha2Code::JAPAN)->toStrings(); # ['Asia/Tokyo']
-
-$timezones = Timezones::fromStrings('Europe/Lisbon', 'Atlantic/Azores');
-CountryTimezones::from(timezones: $timezones)->default()->value; # Europe/Lisbon
-```
-
-#### default
-
-Returns the first timezone of the list, or `UTC` when the list is empty.
-
-```php
-Country::fromString(code: 'PT')->timezones()->default()->value; # Atlantic/Azores
-```
-
-**It is not the main timezone of the country**, and is often a remote place. When there is more than one, let the person
-or the application choose one of `all`.
-
-#### contains
-
-Tells whether the country has a timezone. A former IANA name counts as its current one.
-
-```php
-$timezones = Country::fromString(code: 'IN')->timezones();
-$timezones->contains(iana: 'Asia/Calcutta');    # true
-$timezones->contains(iana: 'America/New_York'); # false
-```
-
-#### findByIdentifierOrUtc
-
-Returns the timezone with that name, or `UTC` when the country does not have it. A former name finds the current one.
-
-```php
-$timezones = Country::fromString(code: 'IN')->timezones();
-$timezones->findByIdentifierOrUtc(iana: 'Asia/Calcutta')->value; # Asia/Kolkata
-$timezones->findByIdentifierOrUtc(iana: 'Asia/Tokyo')->value;    # UTC
-```
-
-### Comparing
-
-#### equals
-
-Tells whether two countries have the same Alpha-2 code, whatever code created them. Subdivisions are compared by their
-code, and two lists of timezones by their names.
+Tells whether two countries have the same Alpha-2 code, whatever code created them.
 
 ```php
 $brazil = Country::from(code: Alpha2Code::BRAZIL);
@@ -332,7 +172,7 @@ $brazil->equals(other: Country::fromString(code: '076')); # true
 
 A class that extends `Country` is never equal to a `Country`.
 
-#### hashCode
+#### Country::hashCode
 
 Returns the same text for equal values. Use it as an array key. Do not store it, since it is only guaranteed to be the
 same within one process.
@@ -342,40 +182,451 @@ $brazil = Country::from(code: Alpha2Code::BRAZIL);
 $brazil->hashCode() === Country::fromString(code: '076')->hashCode(); # true
 ```
 
-### Converting
+#### Country::toJson
 
-#### JSON
-
-`json_encode` writes each value in the form below. [tiny-blocks/mapper](https://github.com/tiny-blocks/mapper) writes the
-same form for a value inside another object.
+Returns the Alpha-2 code as JSON, the same form that `json_encode` writes.
 
 ```php
+Country::fromString(code: 'AD')->toJson();                   # "AD"
 json_encode(['country' => Country::fromString(code: 'AD')]); # {"country":"AD"}
 ```
 
-| Value                       | JSON                                                                        |
-|-----------------------------|-----------------------------------------------------------------------------|
-| `Country`                   | `"AD"`                                                                      |
-| `Subdivision`               | `"AD-02"`                                                                   |
-| `Countries`, `Subdivisions` | `["AD-02","AD-03","AD-04"]`                                                 |
-| `CountryTimezones`          | `{"default":"Europe/Andorra","timezones":{"timezones":["Europe/Andorra"]}}` |
+`json_encode` also writes a class that extends `Country` as the Alpha-2 code, unless it overrides `toJson`.
+[tiny-blocks/mapper](https://github.com/tiny-blocks/mapper), and a [Countries](#countries) that holds it, write all its
+properties.
 
-Each value of the table also has `toJson`, which returns the same JSON as text.
+### Subdivision
+
+A subdivision of ISO 3166-2, such as a state or a province.
+
+#### Subdivision::fromString
+
+Creates a subdivision from its ISO 3166-2 code.
 
 ```php
-Country::fromString(code: 'AD')->toJson(); # "AD"
+Subdivision::fromString(code: 'BR-SP')->name(); # São Paulo
 ```
 
-A collection that was filtered or sorted keeps its keys and may become an object. When the reader expects a list, call
-its `toJson` with `TinyBlocks\Collection\KeyPreservation::DISCARD`.
+Raises `InvalidSubdivisionCode` when the code is unknown.
 
-`json_encode` also writes a class that extends `Country` as the Alpha-2 code, unless it overrides `toJson`. The
-mapper, and a `Countries` that holds it, write all its properties.
+#### Subdivision::tryFromString
 
-#### Mapper
+Does the same as [Subdivision::fromString](#subdivisionfromstring), and returns `null` when the code is unknown.
 
-[tiny-blocks/mapper](https://github.com/tiny-blocks/mapper) builds your objects from arrays or JSON, and writes them
-back.
+```php
+Subdivision::tryFromString(code: 'BR-XX'); # null
+```
+
+#### Subdivision::code
+
+Returns the ISO 3166-2 code, such as `BR-SP`.
+
+#### Subdivision::name
+
+Returns the name, such as `São Paulo`.
+
+#### Subdivision::category
+
+Returns the type of the subdivision, as a [SubdivisionCategory](#subdivisioncategory-1).
+
+```php
+Subdivision::fromString(code: 'BR-SP')->category(); # SubdivisionCategory::STATE
+```
+
+#### Subdivision::parent
+
+Returns the subdivision directly above, such as the region of a province, or `null` when it is directly under the
+country.
+
+```php
+Subdivision::fromString(code: 'IT-MI')->parent()?->name(); # Lombardia
+Subdivision::fromString(code: 'IT-25')->parent();          # null
+```
+
+#### Subdivision::country
+
+Returns the [Country](#country-1) it belongs to.
+
+```php
+Subdivision::fromString(code: 'BR-SP')->country()->name(); # Brazil
+```
+
+#### Subdivision::countryCode
+
+Returns the [Alpha2Code](#alpha2code) of the country it belongs to.
+
+```php
+Subdivision::fromString(code: 'BR-SP')->countryCode(); # Alpha2Code::BRAZIL
+```
+
+#### Subdivision::belongsTo
+
+Tells whether the subdivision belongs to a country. Use it to check an address.
+
+```php
+$brazil = Country::from(code: Alpha2Code::BRAZIL);
+Subdivision::fromString(code: 'BR-SP')->belongsTo(country: $brazil); # true
+```
+
+#### Subdivision::equals
+
+Tells whether two subdivisions have the same code.
+
+```php
+$state = Subdivision::fromString(code: 'BR-SP');
+$state->equals(other: Subdivision::fromString(code: 'BR-RJ')); # false
+```
+
+#### Subdivision::hashCode
+
+Returns the same text for equal subdivisions, by the rules of [Country::hashCode](#countryhashcode).
+
+#### Subdivision::toJson
+
+Returns the code as JSON, the same form that `json_encode` writes.
+
+```php
+Subdivision::fromString(code: 'AD-02')->toJson(); # "AD-02"
+```
+
+### SubdivisionCategory
+
+An enum of the types that ISO publishes. The value of a case is the text of ISO, such as `State` for `STATE`, `Province`
+for `PROVINCE`, and `Autonomous region` for `AUTONOMOUS_REGION`.
+
+The three methods below match only that exact type. An `Autonomous region`, for example, is not a region. For any other
+type, compare the case with `===`.
+
+#### SubdivisionCategory::isState
+
+Tells whether the type is `State`.
+
+```php
+Subdivision::fromString(code: 'BR-SP')->category()->isState(); # true
+```
+
+#### SubdivisionCategory::isRegion
+
+Tells whether the type is `Region`.
+
+```php
+Subdivision::fromString(code: 'IT-25')->category()->isRegion(); # true
+SubdivisionCategory::AUTONOMOUS_REGION->isRegion();             # false
+```
+
+#### SubdivisionCategory::isDistrict
+
+Tells whether the type is `District`.
+
+```php
+Subdivision::fromString(code: 'BR-SP')->category()->isDistrict(); # false
+```
+
+### Subdivisions
+
+A list of [Subdivision](#subdivision). It is a [collection](https://github.com/tiny-blocks/collection), with its methods
+to filter, map, and sort. In JSON, it is the list of the codes, by the rules of [Countries](#countries).
+
+#### Subdivisions::names
+
+Returns the names under their codes, in the order of the collection. Use it to fill a select field.
+
+```php
+Country::fromString(code: 'BR')->subdivisions()->names()['BR-SP']; # São Paulo
+```
+
+The elements must still be subdivisions, which is not the case after a `map` that returned something else.
+
+### Countries
+
+A list of [Country](#country-1). It is a [collection](https://github.com/tiny-blocks/collection), with its methods to
+filter, map, and sort.
+
+In JSON, it is the list of the Alpha-2 codes. A collection that was filtered or sorted keeps its keys and may become an
+object. When the reader expects a list, call its `toJson` with `KeyPreservation::DISCARD`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use TinyBlocks\Collection\KeyPreservation;
+use TinyBlocks\Country\Countries;
+use TinyBlocks\Country\Country;
+
+$isIberian = static fn(Country $country): bool => in_array($country->alpha2()->value, ['ES', 'PT'], strict: true);
+$countries = Countries::all()->filter($isIberian);
+
+$countries->toJson();                                          # {"177":"PT","208":"ES"}
+$countries->toJson(keyPreservation: KeyPreservation::DISCARD); # ["PT","ES"]
+```
+
+#### Countries::all
+
+Returns every country.
+
+```php
+$isJapan = static fn(Country $country): bool => $country->name() === 'Japan';
+Countries::all()->findBy($isJapan)->alpha2()->value; # JP
+```
+
+#### Countries::names
+
+Returns the names under their Alpha-2 codes, in the order of the collection. Use it to fill a select field.
+
+```php
+Countries::all()->slice(offset: 0, length: 2)->names(); # ['AF' => 'Afghanistan', 'AL' => 'Albania']
+```
+
+The elements must still be countries, which is not the case after a `map` that returned something else.
+
+### CountryTimezones
+
+The IANA timezones of a country. [Country::timezones](#countrytimezones) returns one. Each timezone is a `Timezone` of
+[tiny-blocks/time](https://github.com/tiny-blocks/time).
+
+#### CountryTimezones::from
+
+Creates the list from the `Timezones` that you give, in that order. It does not check that they belong to one country.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use TinyBlocks\Country\CountryTimezones;
+use TinyBlocks\Time\Timezones;
+
+$timezones = Timezones::fromStrings('Europe/Lisbon', 'Atlantic/Azores');
+
+CountryTimezones::from(timezones: $timezones)->default()->value; # Europe/Lisbon
+```
+
+#### CountryTimezones::fromAlpha2
+
+Creates the same list as [Country::timezones](#countrytimezones), from an [Alpha2Code](#alpha2code).
+
+```php
+CountryTimezones::fromAlpha2(alpha2: Alpha2Code::JAPAN)->toStrings(); # ['Asia/Tokyo']
+```
+
+#### CountryTimezones::default
+
+Returns the first timezone of the list, or `UTC` when the list is empty.
+
+```php
+Country::fromString(code: 'PT')->timezones()->default()->value; # Atlantic/Azores
+```
+
+**It is not the main timezone of the country**, and is often a remote place. When there is more than one, let the person
+or the application choose one of [CountryTimezones::all](#countrytimezonesall).
+
+#### CountryTimezones::all
+
+Returns the timezones as an array of `Timezone`.
+
+```php
+Country::fromString(code: 'PT')->timezones()->all()[2]->value; # Europe/Lisbon
+```
+
+#### CountryTimezones::count
+
+Returns the number of timezones.
+
+```php
+Country::fromString(code: 'PT')->timezones()->count(); # 3
+```
+
+#### CountryTimezones::contains
+
+Tells whether the country has a timezone. A former IANA name counts as its current one.
+
+```php
+$timezones = Country::fromString(code: 'IN')->timezones();
+$timezones->contains(iana: 'Asia/Calcutta');    # true
+$timezones->contains(iana: 'America/New_York'); # false
+```
+
+#### CountryTimezones::findByIdentifierOrUtc
+
+Returns the timezone with that name, or `UTC` when the country does not have it. A former name finds the current one.
+
+```php
+$timezones = Country::fromString(code: 'IN')->timezones();
+$timezones->findByIdentifierOrUtc(iana: 'Asia/Calcutta')->value; # Asia/Kolkata
+$timezones->findByIdentifierOrUtc(iana: 'Asia/Tokyo')->value;    # UTC
+```
+
+#### CountryTimezones::equals
+
+Tells whether two lists have the same names in the same order.
+
+```php
+$timezones = Country::fromString(code: 'JP')->timezones();
+$timezones->equals(other: CountryTimezones::fromAlpha2(alpha2: Alpha2Code::JAPAN)); # true
+```
+
+#### CountryTimezones::hashCode
+
+Returns the same text for equal lists, by the rules of [Country::hashCode](#countryhashcode).
+
+#### CountryTimezones::toStrings
+
+Returns the names as an array of texts.
+
+```php
+Country::fromString(code: 'IN')->timezones()->toStrings(); # ['Asia/Kolkata']
+```
+
+#### CountryTimezones::toJson
+
+Returns the default and the list as JSON, the same form that `json_encode` writes.
+
+```php
+$timezones = Country::fromString(code: 'AD')->timezones();
+$timezones->toJson(); # {"default":"Europe\/Andorra","timezones":{"timezones":["Europe\/Andorra"]}}
+```
+
+### CountryCode
+
+The interface of [Alpha2Code](#alpha2code), [Alpha3Code](#alpha3code), and [NumericCode](#numericcode), so a method can
+accept any of them. The three are enums with one case per country, named the same in all of them. `LIBYA` is a constant
+with the case `LIBYAN_ARAB_JAMAHIRIYA`.
+
+#### CountryCode::toAlpha2
+
+Returns the [Alpha2Code](#alpha2code) of the same country.
+
+```php
+Alpha3Code::BRAZIL->toAlpha2(); # Alpha2Code::BRAZIL
+```
+
+#### CountryCode::toAlpha3
+
+Returns the [Alpha3Code](#alpha3code) of the same country.
+
+```php
+Alpha2Code::BRAZIL->toAlpha3()->toString(); # BRA
+```
+
+#### CountryCode::toNumeric
+
+Returns the [NumericCode](#numericcode) of the same country.
+
+```php
+Alpha2Code::BRAZIL->toNumeric(); # NumericCode::BRAZIL
+```
+
+#### CountryCode::toString
+
+Returns the code as text. The numeric code keeps its leading zeros.
+
+```php
+Alpha2Code::BRAZIL->toNumeric()->toString(); # 076
+```
+
+### Alpha2Code
+
+An enum of the codes of two letters. It implements [CountryCode](#countrycode).
+
+#### Alpha2Code::fromString
+
+Returns the case of a code.
+
+```php
+Alpha2Code::fromString(code: 'BR')->name; # BRAZIL
+```
+
+Raises `ValueError`, a native exception of PHP, when the text is not a code of this kind.
+
+#### Alpha2Code::tryFromString
+
+Does the same as [Alpha2Code::fromString](#alpha2codefromstring), and returns `null` when the text is not a code of this
+kind.
+
+```php
+Alpha2Code::tryFromString(code: 'BRA'); # null
+```
+
+### Alpha3Code
+
+An enum of the codes of three letters. It implements [CountryCode](#countrycode).
+
+#### Alpha3Code::fromString
+
+Returns the case of a code.
+
+```php
+Alpha3Code::fromString(code: 'BRA')->name; # BRAZIL
+```
+
+Raises `ValueError` when the text is not a code of this kind.
+
+#### Alpha3Code::tryFromString
+
+Does the same as [Alpha3Code::fromString](#alpha3codefromstring), and returns `null` when the text is not a code of this
+kind.
+
+```php
+Alpha3Code::tryFromString(code: 'BR'); # null
+```
+
+### NumericCode
+
+An enum of the codes of three digits, which are texts because of their leading zeros. It implements
+[CountryCode](#countrycode).
+
+#### NumericCode::fromString
+
+Returns the case of a code.
+
+```php
+NumericCode::fromString(code: '076')->name; # BRAZIL
+```
+
+Raises `ValueError` when the text is not a code of this kind.
+
+#### NumericCode::tryFromString
+
+Does the same as [NumericCode::fromString](#numericcodefromstring), and returns `null` when the text is not a code of
+this kind.
+
+```php
+NumericCode::tryFromString(code: '76'); # null
+```
+
+#### NumericCode::fromInteger
+
+Returns the case of a code that is stored as an integer.
+
+```php
+NumericCode::fromInteger(code: 76)->name; # BRAZIL
+```
+
+Raises `ValueError` when the number is not a code.
+
+#### NumericCode::tryFromInteger
+
+Does the same as [NumericCode::fromInteger](#numericcodefrominteger), and returns `null` when the number is not a code.
+
+```php
+NumericCode::tryFromInteger(code: 999); # null
+```
+
+#### NumericCode::toInteger
+
+Returns the code as an integer, without leading zeros.
+
+```php
+NumericCode::BRAZIL->toInteger(); # 76
+```
+
+## FAQ
+
+### 01. How are countries read from JSON into my objects?
+
+With [tiny-blocks/mapper](https://github.com/tiny-blocks/mapper), which builds your objects from arrays or JSON, and
+writes them back in the same form as `json_encode`.
 
 ```php
 <?php
@@ -402,12 +653,15 @@ $carrier->serves->first()->name(); # Rio de Janeiro
 $mapper->toJson(source: $carrier); # {"country":"BR","hub":"BR-SP","serves":["BR-RJ","BR-SP"]}
 ```
 
-* An unknown subdivision raises `InvalidSubdivisionCode`. An unknown country raises
-  `TinyBlocks\Mapper\Exceptions\UnmappableSource`.
-* A `Country` is read from its Alpha-2 code only.
-* **Every element of `Countries` is read as a `Country`.** An element of a class that extends `Country` loses the
-  properties that the class adds.
-* The `default` of a `CountryTimezones` is not read. It is the first timezone of the list that is read.
+An unknown subdivision raises `InvalidSubdivisionCode`. An unknown country raises
+`TinyBlocks\Mapper\Exceptions\UnmappableSource`.
+
+A `Country` is read from its Alpha-2 code only.
+
+**Every element of `Countries` is read as a `Country`.** An element of a class that extends `Country` loses the
+properties that the class adds.
+
+The `default` of a `CountryTimezones` is not read. It is the first timezone of the list that is read.
 
 ## License
 
