@@ -6,10 +6,10 @@ namespace TinyBlocks\Country;
 
 use JsonSerializable;
 use TinyBlocks\Country\Exceptions\InvalidSubdivisionCode;
-use TinyBlocks\Country\Internal\JsonBehavior;
 use TinyBlocks\Country\Internal\SubdivisionCatalog;
 use TinyBlocks\Country\Internal\SubdivisionParents;
 use TinyBlocks\Mapper\Factory;
+use TinyBlocks\Mapper\JsonBehavior;
 use TinyBlocks\Vo\ValueObject;
 use TinyBlocks\Vo\ValueObjectBehavior;
 

@@ -6,8 +6,8 @@ namespace TinyBlocks\Country;
 
 use JsonSerializable;
 use TinyBlocks\Collection\Collection;
-use TinyBlocks\Country\Internal\JsonBehavior;
 use TinyBlocks\Mapper\ElementType;
+use TinyBlocks\Mapper\JsonBehavior;
 
 /**
  * Collection of ISO 3166-2 subdivisions.
