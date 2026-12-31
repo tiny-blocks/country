@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use TinyBlocks\Country\Internal\CommonCountryNames;
+use TinyBlocks\Country\Internal\CountryCodes;
 use TinyBlocks\Country\Internal\CountryNames;
 use TinyBlocks\Country\Internal\FormerTimezoneNames;
 use TinyBlocks\Country\Internal\SubdivisionCatalog;
@@ -32,6 +33,7 @@ final class InternalStaticSurfaceTest extends TestCase
     {
         return [
             'Country names'         => ['type' => CountryNames::class],
+            'Country codes'         => ['type' => CountryCodes::class],
             'Subdivisions'          => ['type' => SubdivisionCatalog::class],
             'Subdivision parents'   => ['type' => SubdivisionParents::class],
             'Common country names'  => ['type' => CommonCountryNames::class],

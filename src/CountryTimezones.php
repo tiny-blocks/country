@@ -155,18 +155,6 @@ final readonly class CountryTimezones implements ValueObject, Countable, JsonSer
      */
     public function findByIdentifierOrUtc(string $iana): Timezone
     {
-        $current = FormerTimezoneNames::currentNameOf(iana: $iana);
-        $timezones = $this->timezones->all();
-
-        return (array_find($timezones, static fn(Timezone $timezone): bool => $timezone->value === $iana)
-            ?? array_find($timezones, static fn(Timezone $timezone): bool => $timezone->value === $current)
-            ?? array_find(
-                $timezones,
-                static fn(Timezone $timezone): bool => FormerTimezoneNames::areAliases(
-                    iana: $iana,
-                    other: $timezone->value
-                )
-            )
-            ?? Timezone::utc());
+        return (FormerTimezoneNames::closestTo(iana: $iana, timezones: $this->timezones->all()) ?? Timezone::utc());
     }
 }
