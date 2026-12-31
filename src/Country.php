@@ -7,6 +7,7 @@ namespace TinyBlocks\Country;
 use JsonSerializable;
 use TinyBlocks\Country\Exceptions\InvalidCountryCode;
 use TinyBlocks\Country\Internal\CommonCountryNames;
+use TinyBlocks\Country\Internal\CountryCodes;
 use TinyBlocks\Country\Internal\CountryNames;
 use TinyBlocks\Country\Internal\SubdivisionCatalog;
 use TinyBlocks\Mapper\JsonBehavior;
@@ -30,9 +31,6 @@ class Country implements ValueObject, JsonSerializable
 {
     use JsonBehavior;
     use ValueObjectBehavior;
-
-    private const int ALPHA2_LENGTH = 2;
-    private const int ALPHA3_LENGTH = 3;
 
     private function __construct(private readonly Alpha2Code $alpha2)
     {
@@ -58,11 +56,7 @@ class Country implements ValueObject, JsonSerializable
      */
     public static function fromString(string $code): static
     {
-        $resolved = match (strlen($code)) {
-            self::ALPHA2_LENGTH => Alpha2Code::tryFrom($code),
-            self::ALPHA3_LENGTH => is_numeric($code) ? NumericCode::tryFrom($code) : Alpha3Code::tryFrom($code),
-            default => null
-        };
+        $resolved = CountryCodes::find(code: $code);
 
         if (is_null($resolved)) {
             throw new InvalidCountryCode(code: $code);

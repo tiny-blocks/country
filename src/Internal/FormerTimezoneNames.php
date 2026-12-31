@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace TinyBlocks\Country\Internal;
 
+use TinyBlocks\Time\Timezone;
+
 final class FormerTimezoneNames
 {
     private const array CURRENT_NAMES = [
@@ -135,13 +137,23 @@ final class FormerTimezoneNames
     {
     }
 
+    public static function closestTo(string $iana, array $timezones): ?Timezone
+    {
+        $current = (self::CURRENT_NAMES[$iana] ?? $iana);
+
+        return (array_find($timezones, static fn(Timezone $timezone): bool => $timezone->value === $iana)
+            ?? array_find($timezones, static fn(Timezone $timezone): bool => $timezone->value === $current)
+            ?? array_find(
+                $timezones,
+                static fn(Timezone $timezone): bool => FormerTimezoneNames::areAliases(
+                    iana: $iana,
+                    other: $timezone->value
+                )
+            ));
+    }
+
     public static function areAliases(string $iana, string $other): bool
     {
         return (self::CURRENT_NAMES[$iana] ?? $iana) === (self::CURRENT_NAMES[$other] ?? $other);
-    }
-
-    public static function currentNameOf(string $iana): string
-    {
-        return (self::CURRENT_NAMES[$iana] ?? $iana);
     }
 }

@@ -219,11 +219,20 @@ Subdivision::tryFromString(code: 'BR-XX'); # null
 
 #### Subdivision::code
 
-Returns the ISO 3166-2 code, such as `BR-SP`.
+Returns the ISO 3166-2 code.
+
+```php
+$isSaoPaulo = static fn(Subdivision $subdivision): bool => $subdivision->name() === 'São Paulo';
+Country::fromString(code: 'BR')->subdivisions()->findBy($isSaoPaulo)->code(); # BR-SP
+```
 
 #### Subdivision::name
 
-Returns the name, such as `São Paulo`.
+Returns the name.
+
+```php
+Subdivision::fromString(code: 'JP-13')->name(); # Tokyo
+```
 
 #### Subdivision::category
 
@@ -280,6 +289,11 @@ $state->equals(other: Subdivision::fromString(code: 'BR-RJ')); # false
 #### Subdivision::hashCode
 
 Returns the same text for equal subdivisions, by the rules of [Country::hashCode](#countryhashcode).
+
+```php
+$region = Subdivision::fromString(code: 'IT-MI')->parent();
+$region->hashCode() === Subdivision::fromString(code: 'IT-25')->hashCode(); # true
+```
 
 #### Subdivision::toJson
 
@@ -469,6 +483,11 @@ $timezones->equals(other: CountryTimezones::fromAlpha2(alpha2: Alpha2Code::JAPAN
 #### CountryTimezones::hashCode
 
 Returns the same text for equal lists, by the rules of [Country::hashCode](#countryhashcode).
+
+```php
+$timezones = Country::fromString(code: 'JP')->timezones();
+$timezones->hashCode() === CountryTimezones::fromAlpha2(alpha2: Alpha2Code::JAPAN)->hashCode(); # true
+```
 
 #### CountryTimezones::toStrings
 

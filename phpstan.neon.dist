@@ -36,4 +36,15 @@ parameters:
         # The class names of the data provider arrive as plain strings.
         - identifier: argument.type
           path: tests/Unit/InternalStaticSurfaceTest.php
+        # The code of src/Internal/ and the private members carry no PHPDoc, so the types of their iterables,
+        # generics, and mixed values are not known to the analyzer.
+        - identifier: argument.type
+          paths:
+            - src/Internal/FormerTimezoneNames.php
+        - identifier: missingType.iterableValue
+          paths:
+            - src/Internal/FormerTimezoneNames.php
+        - identifier: return.type
+          paths:
+            - src/Internal/FormerTimezoneNames.php
     reportUnmatchedIgnoredErrors: true
