@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace TinyBlocks\Country;
 
 use Countable;
-use DateTimeZone;
 use JsonSerializable;
 use TinyBlocks\Collection\Collection;
 use TinyBlocks\Country\Internal\FormerTimezoneNames;
-use TinyBlocks\Country\Internal\JsonBehavior;
 use TinyBlocks\Mapper\Factory;
+use TinyBlocks\Mapper\JsonBehavior;
 use TinyBlocks\Time\Timezone;
 use TinyBlocks\Time\Timezones;
 use TinyBlocks\Vo\ValueObject;
@@ -57,9 +56,7 @@ final readonly class CountryTimezones implements ValueObject, Countable, JsonSer
      */
     public static function fromAlpha2(Alpha2Code $alpha2): CountryTimezones
     {
-        $identifiers = DateTimeZone::listIdentifiers(DateTimeZone::PER_COUNTRY, $alpha2->value);
-
-        return CountryTimezones::from(timezones: Timezones::fromStrings(...$identifiers));
+        return CountryTimezones::from(timezones: Timezones::ofCountry(alpha2: $alpha2->value));
     }
 
     /**

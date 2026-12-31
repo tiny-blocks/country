@@ -8,8 +8,8 @@ use JsonSerializable;
 use TinyBlocks\Country\Exceptions\InvalidCountryCode;
 use TinyBlocks\Country\Internal\CommonCountryNames;
 use TinyBlocks\Country\Internal\CountryNames;
-use TinyBlocks\Country\Internal\JsonBehavior;
 use TinyBlocks\Country\Internal\SubdivisionCatalog;
+use TinyBlocks\Mapper\JsonBehavior;
 use TinyBlocks\Vo\ValueObject;
 use TinyBlocks\Vo\ValueObjectBehavior;
 

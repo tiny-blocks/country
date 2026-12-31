@@ -6,8 +6,8 @@ namespace TinyBlocks\Country;
 
 use JsonSerializable;
 use TinyBlocks\Collection\Collection;
-use TinyBlocks\Country\Internal\JsonBehavior;
 use TinyBlocks\Mapper\ElementType;
+use TinyBlocks\Mapper\JsonBehavior;
 
 /**
  * Collection of every ISO 3166-1 country, resolved on demand.
